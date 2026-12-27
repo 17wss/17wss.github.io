@@ -1,422 +1,153 @@
 <!doctype html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<html
-  class="not-ready lg:text-base"
-  style="--bg: #faf8f1"
-  lang="en-us"
->
-  <head>
+<html lang="en-us">
+<head>
   <meta charset="utf-8" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, shrink-to-fit=no"
-  />
-
-  
-  <title>在Windows上使用Hugo &#43; Github Page架設personal blog - Tech101</title>
-
-  
-  <meta name="theme-color" />
-
-  
-  
-  
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>在Windows上使用Hugo + Github Page架設personal blog - Tech101</title>
   <meta name="description" content="架設personal blog的簡單教學" />
   <meta name="author" content="17wss" />
-  
-
-  
-  
-  
-  
-  
-  
-  <link rel="preload stylesheet" as="style" href="https://leo950413.github.io/main.min.css" />
-
-  
-  
-  
-  
-  
-  <link rel="preload" as="image" href="https://leo950413.github.io/theme.svg" />
-
-  
-  
-  
-  
-  <link rel="preload" as="image" href="https://raw.githubusercontent.com/leo950413/leo950413.github.io/refs/heads/master/3.jpg" />
-  
-  
-
-  
-  
-  <link rel="preload" as="image" href="https://leo950413.github.io/github.svg" />
-  
-  
-
-  
-  
-
-  
-  
-  
-  
-<link
-  rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/katex.min.css"
-  integrity="sha384-3UiQGuEI4TTMaFmGIZumfRPtfKQ3trwQE2JgosJxCnGmQpL/lJdjpcHkaaFwHlcI"
-  crossorigin="anonymous"
-/>
-<script
-  defer
-  src="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/katex.min.js"
-  integrity="sha384-G0zcxDFp5LWZtDuRMnBkk3EphCK1lhEf4UEyEM693ka574TZGwo4IWwS6QLzM/2t"
-  crossorigin="anonymous"
-></script>
-<script
-  defer
-  src="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/contrib/auto-render.min.js"
-  integrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05"
-  crossorigin="anonymous"
-></script>
-
-
-<script>
-  document.addEventListener('DOMContentLoaded', () =>
-    renderMathInElement(document.body, {
-      
-      
-      delimiters: [
-        { left: '$$', right: '$$', display: true },
-        { left: '$', right: '$', display: false },
-      ],
-      
-      throwOnError: false,
-    }),
-  );
-</script>
-
-  
-  
-  
-
-  
-  <link rel="icon" href="https://leo950413.github.io/favicon.ico" />
-  <link rel="apple-touch-icon" href="https://leo950413.github.io/apple-touch-icon.png" />
-
-  
-  <meta name="generator" content="Hugo 0.128.2">
-
-  
-  
-  
-  
-  
-
-
-  
-  
-  <meta itemprop="name" content="在Windows上使用Hugo &#43; Github Page架設personal blog">
-  <meta itemprop="description" content="架設personal blog的簡單教學">
-  <meta itemprop="datePublished" content="2024-07-08T00:00:00+00:00">
-  <meta itemprop="dateModified" content="2024-07-08T00:00:00+00:00">
-  <meta itemprop="wordCount" content="47">
-  <meta itemprop="keywords" content="Hugo,Github">
-  
-  <meta property="og:url" content="https://leo950413.github.io/post/my-first-post/">
-  <meta property="og:site_name" content="Tech101">
-  <meta property="og:title" content="在Windows上使用Hugo &#43; Github Page架設personal blog">
-  <meta property="og:description" content="架設personal blog的簡單教學">
-  <meta property="og:locale" content="en_us">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="post">
-    <meta property="article:published_time" content="2024-07-08T00:00:00+00:00">
-    <meta property="article:modified_time" content="2024-07-08T00:00:00+00:00">
-    <meta property="article:tag" content="Hugo">
-    <meta property="article:tag" content="Github">
-
-  
-  
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="在Windows上使用Hugo &#43; Github Page架設personal blog">
-  <meta name="twitter:description" content="架設personal blog的簡單教學">
-
-  
-  
-  
-  <link rel="canonical" href="https://leo950413.github.io/post/my-first-post/" />
-  
-  
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="../../main.min.css" />
+  <link rel="icon" href="../../favicon.ico" />
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png" />
+  <link rel="canonical" href="https://17wss.github.io/post/my-first-post/" />
+  <link rel="alternate" type="application/rss+xml" href="../../index.xml" title="Tech101" />
+  <meta property="og:url" content="https://17wss.github.io/post/my-first-post/" />
+  <meta property="og:site_name" content="Tech101" />
+  <meta property="og:title" content="在Windows上使用Hugo + Github Page架設personal blog - Tech101" />
+  <meta property="og:description" content="架設personal blog的簡單教學" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="在Windows上使用Hugo + Github Page架設personal blog - Tech101" />
+  <meta name="twitter:description" content="架設personal blog的簡單教學" />
+  <meta property="article:published_time" content="2024-07-08T00:00:00+00:00" />
+  <meta property="article:modified_time" content="2024-07-08T00:00:00+00:00" />
+  <script defer src="../../site.js"></script>
 </head>
-
-  <body class="text-black duration-200 ease-out dark:text-white">
-    <header class="mx-auto flex h-[4.5rem] max-w-3xl px-8 lg:justify-center">
-  <div class="relative z-50 mr-auto flex items-center">
-    <a
-      class="-translate-x-[1px] -translate-y-[1px] text-2xl font-semibold"
-      href="https://leo950413.github.io/"
-      >Tech101</a
-    >
-    <div
-      class="btn-dark text-[0] ml-4 h-6 w-6 shrink-0 cursor-pointer [background:url(./theme.svg)_left_center/cover_no-repeat] dark:invert dark:[background-position:right]"
-      role="button"
-      aria-label="Dark"
-    ></div>
-  </div>
-
-  <div
-    class="btn-menu relative z-50 -mr-8 flex h-[4.5rem] w-[5rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-2.5 lg:hidden"
-    role="button"
-    aria-label="Menu"
-  ></div>
-
-  
-
-  <script>
-    
-    const htmlClass = document.documentElement.classList;
-    setTimeout(() => {
-      htmlClass.remove('not-ready');
-    }, 10);
-
-    
-    const btnMenu = document.querySelector('.btn-menu');
-    btnMenu.addEventListener('click', () => {
-      htmlClass.toggle('open');
-    });
-
-    
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    const lightBg = '#faf8f1'.replace(/"/g, '');
-    const setDark = (isDark) => {
-      metaTheme.setAttribute('content', isDark ? '#000' : lightBg);
-      htmlClass[isDark ? 'add' : 'remove']('dark');
-      localStorage.setItem('dark', isDark);
-    };
-
-    
-    const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
-    if (htmlClass.contains('dark')) {
-      setDark(true);
-    } else {
-      const darkVal = localStorage.getItem('dark');
-      setDark(darkVal ? darkVal === 'true' : darkScheme.matches);
-    }
-
-    
-    darkScheme.addEventListener('change', (event) => {
-      setDark(event.matches);
-    });
-
-    
-    const btnDark = document.querySelector('.btn-dark');
-    btnDark.addEventListener('click', () => {
-      setDark(localStorage.getItem('dark') !== 'true');
-    });
-  </script>
-
-  <div
-    class="nav-wrapper fixed inset-x-0 top-full z-40 flex h-full select-none flex-col justify-center pb-16 duration-200 dark:bg-black lg:static lg:h-auto lg:flex-row lg:!bg-transparent lg:pb-0 lg:transition-none"
-  >
-    
-    
-    <nav class="lg:ml-12 lg:flex lg:flex-row lg:items-center lg:space-x-6">
-      
-      <a
-        class="block text-center text-2xl leading-[5rem] lg:text-base lg:font-normal"
-        href="/random_post/"
-        >Random post</a
-      >
-      
+<body>
+  <header class="header" id="top">
+    <nav class="nav" aria-label="Primary">
+      <div class="logo">
+        <a href="../../">Tech101</a>
+      </div>
+      <ul id="menu">
+        <li><a href="../../post/"><span class="active">Posts</span></a></li>
+        <li><a href="../../tags/"><span>Tags</span></a></li>
+        <li><a href="../../random_post/"><span>Random</span></a></li>
+        <li><a href="../../index.xml"><span>RSS</span></a></li>
+      </ul>
     </nav>
-    
-
-    
-    <nav
-      class="mt-12 flex justify-center space-x-10 dark:invert lg:ml-12 lg:mt-0 lg:items-center lg:space-x-6"
-    >
-      
-      <a
-        class="h-8 w-8 text-[0] [background:var(--url)_center_center/cover_no-repeat] lg:h-6 lg:w-6"
-        style="--url: url(./github.svg)"
-        href="https://github.com/leo950413"
-        target="_blank"
-        rel="me"
-      >
-        github
-      </a>
-      
-    </nav>
-    
-  </div>
-</header>
-
-
-    <main
-      class="prose prose-neutral relative mx-auto min-h-[calc(100%-9rem)] max-w-3xl px-8 pb-16 pt-12 dark:prose-invert"
-    >
-      
-
-<article>
-  <header class="mb-16">
-    <h1 class="!my-0 pb-2.5">在Windows上使用Hugo &#43; Github Page架設personal blog</h1>
-
-    
-    <div class="text-sm antialiased opacity-60">
-      
-      <time>Jul 8, 2024</time>
-      
-      
-      
-      
-    </div>
-    
   </header>
-
-  <section><h2 id="下載hugo">下載Hugo</h2>
+  <main class="main">
+    <article class="post-single source-page">
+      <header class="post-header">
+        <div class="source-back-row">
+          <a class="source-back-link" href="../">&larr; Back to posts</a>
+          <div class="source-actions">
+            <button type="button" class="source-download-btn" data-copy-link>Copy link</button>
+            <a class="source-download-btn" href="../../random_post/">Random post</a>
+          </div>
+        </div>
+        <h1 class="post-title">在Windows上使用Hugo + Github Page架設personal blog</h1>
+        <div class="post-description">架設personal blog的簡單教學</div>
+        <div class="post-meta">
+          <time datetime="2024-07-08">Jul 8, 2024</time>
+          <span>&middot;</span>
+          <span>2 min read</span><span>&middot;</span><a class="post-source-link" href="../../tags/hugo/">#Hugo</a> &middot; <a class="post-source-link" href="../../tags/github/">#Github</a>
+        </div>
+      </header>
+      <nav class="source-toc" aria-label="Table of contents">
+        <div class="source-toc-header">
+          <span>Sections</span>
+          <span class="source-toc-meta">4 entries</span>
+        </div>
+        <ul>
+          <li><a href="#下載hugo"><code>下載Hugo</code></a><span class="source-toc-meta">1 code block</span></li>
+          <li><a href="#下載主題"><code>下載主題</code></a><span class="source-toc-meta">section 2</span></li>
+          <li><a href="#建立第一個post"><code>建立第一個post</code></a><span class="source-toc-meta">3 code blocks</span></li>
+          <li><a href="#發佈到github-page"><code>發佈到github page</code></a><span class="source-toc-meta">2 code blocks</span></li>
+        </ul>
+      </nav>
+      <div class="post-content">
+<h2 id="下載hugo">下載Hugo</h2>
 <p>首先先到<a href="https://github.com/gohugoio/hugo/releases/tag/v0.128.2">github</a>上下載所需的檔案，解壓縮完成後在把下載資料夾的路徑設為環境變數
 <img src="./images/file_location.png" alt="image">
 重新打開windows terminal之後，測試hugo指令是否順利執行，接著打開一個新的資料夾，在資料夾中用</p>
-<pre tabindex="0"><code>hugo new site
-</code></pre><p>生成一些hugo的檔案，應該會長的像這樣
+<div class="source-block-meta">shell · 1 line</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>hugo new site
+</code></pre></div><p>生成一些hugo的檔案，應該會長的像這樣
 <img src="./images/folder.png" alt="image"></p>
 <h2 id="下載主題">下載主題</h2>
 <p>接著就可以開始挑選主題了，<a href="https://themes.gohugo.io/">這個網站</a>上可以找到很多相關的主題，用不同的標籤方便尋找想要的，像這個網站就使用<a href="https://github.com/tomfran/typo">typo</a>這個主題，將想要的主題clone到<code>/theme</code>的資料夾裡，隨著每個主題的不同就會須要不同的參數，這部分就只能自己到github wiki上面找相關的敘述</p>
 <h2 id="建立第一個post">建立第一個post</h2>
-<pre tabindex="0"><code>hugo new posts/my-first-post.md
-</code></pre><p>使用完後可以看到/content/post裡多了一個my-first-post.md，這個檔案就是我們要編輯的markdown檔案，裡面應該會有預設的參數如下</p>
-<pre tabindex="0"><code>---
+<div class="source-block-meta">shell · 1 line</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>hugo new posts/my-first-post.md
+</code></pre></div><p>使用完後可以看到/content/post裡多了一個my-first-post.md，這個檔案就是我們要編輯的markdown檔案，裡面應該會有預設的參數如下</p>
+<div class="source-block-meta">text · 5 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>---
 title: &#34;my-first-post&#34;
 date: &#34;2024-07-08&#34;
 ---
 markdown start there ...
-</code></pre><p>在<code>---</code>中圍起來的是各種的參數，會根據不同的theme而變得不同，在這個區塊之後就是可以寫markdown的地方了
+</code></pre></div><p>在<code>---</code>中圍起來的是各種的參數，會根據不同的theme而變得不同，在這個區塊之後就是可以寫markdown的地方了
 ，寫markdown的時候可以使用</p>
-<pre tabindex="0"><code>hugo server
-</code></pre><p>建置local server進行測試，server會自動的把修正的內容反饋到網頁上，</p>
+<div class="source-block-meta">shell · 1 line</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>hugo server
+</code></pre></div><p>建置local server進行測試，server會自動的把修正的內容反饋到網頁上，</p>
 <h2 id="發佈到github-page">發佈到github page</h2>
 <p>首先在/public中使用</p>
-<pre tabindex="0"><code>git init
-</code></pre><p>創建一個新的repo，務必確定是在/public這個folder裡，否則使用github page時會找不到index.html，接著
+<div class="source-block-meta">shell · 1 line</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>git init
+</code></pre></div><p>創建一個新的repo，務必確定是在/public這個folder裡，否則使用github page時會找不到index.html，接著
 用github desktop的add existing repostitory，上傳到github上
 <img src="./images/github_page.png" alt="image">
 最後在github上更改可見度設定為public，把Branch改成master</p>
-<pre tabindex="0"><code>https://&lt;username&gt;.github.io/&lt;repo name&gt;
-</code></pre><p>到這裡就能看到自己的網站了</p>
-</section>
+<div class="source-block-meta">text · 1 line</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>https://&lt;username&gt;.github.io/&lt;repo name&gt;
+</code></pre></div><p>到這裡就能看到自己的網站了</p>
+      </div>
 
-  
-  
-  <footer class="mt-12 flex flex-wrap">
-     
-    <a
-      class="mb-1.5 mr-1.5 rounded-lg bg-black/[3%] px-5 py-1.5 no-underline dark:bg-white/[8%]"
-      href="https://leo950413.github.io/tags/hugo"
-      >Hugo</a
-    >
-     
-    <a
-      class="mb-1.5 mr-1.5 rounded-lg bg-black/[3%] px-5 py-1.5 no-underline dark:bg-white/[8%]"
-      href="https://leo950413.github.io/tags/github"
-      >Github</a
-    >
-    
+      <footer class="post-footer">
+        <ul class="post-tags">
+          <li><a href="../../tags/hugo/">Hugo</a></li>
+          <li><a href="../../tags/github/">Github</a></li>
+        </ul>
+      <nav class="paginav" aria-label="Post navigation">
+        <a class="prev" href="../ductf-writeup/"><span class="title">&larr; Newer</span><span class="label">DUCTF writeup</span></a>
+      </nav>
+      </footer>
+
+      <section class="comments-section" aria-label="Comments">
+        <div class="giscus"></div>
+        <script
+          src="https://giscus.app/client.js"
+          data-repo="17wss/17wss.github.io"
+          data-repo-id="R_kgDOMVSClg"
+          data-category="General"
+          data-category-id="DIC_kwDOMVSCls4CkejD"
+          data-mapping="pathname"
+          data-strict="1"
+          data-reactions-enabled="0"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="light"
+          data-lang="en"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async
+        ></script>
+      </section>
+    </article>
+  </main>
+  <footer class="footer">
+    <span>&copy; 2026 Tech101</span> &middot;
+    <a href="https://github.com/17wss" target="_blank" rel="noopener noreferrer">GitHub</a> &middot;
+    <a href="../../post/">Posts</a> &middot;
+    <a href="../../tags/">Tags</a> &middot;
+    <a href="../../index.xml">RSS</a>
   </footer>
-  
-
-  
-  
-
-  
-  
-
-  
-  
-
-  
-
-
-  
-  <div class="giscus mt-24"></div>
-  <script
-    src="https://giscus.app/client.js"
-    data-repo="leo950413/leo950413.github.io"
-    data-repo-id="R_kgDOMVSClg"
-    data-category="General"
-    data-category-id="DIC_kwDOMVSCls4CkejD"
-    data-mapping="url"
-    data-strict="1"
-    data-reactions-enabled="0"
-    data-emit-metadata="0"
-    data-input-position="top"
-    data-theme="noborder_dark"
-    data-lang="zh-CN"
-    data-loading="lazy"
-    crossorigin="anonymous"
-    async
-  ></script>
-  
-</article>
-
-
-    </main>
-
-    <footer
-  class="opaco mx-auto flex h-[4.5rem] max-w-3xl items-center px-8 text-[0.9em] opacity-60"
->
-  <div class="mr-auto">
-    &copy; 2025
-    <a class="link" href="https://leo950413.github.io/">Tech101</a>
-  </div>
-  <a class="link mx-6" href="https://gohugo.io/" rel="noopener" target="_blank"
-    >Powered by Hugo️️</a
-  >️
-  <a
-    class="link"
-    href="https://github.com/nanxiaobei/hugo-paper"
-    rel="noopener"
-    target="_blank"
-    >✎ Paper</a
-  >
-</footer>
-
-  </body>
+  <a href="#top" aria-label="Back to top" class="top-link" id="top-link">
+    <svg viewBox="0 0 12 6" aria-hidden="true"><path d="M12 6H0l6-6z" /></svg>
+  </a>
+</body>
 </html>

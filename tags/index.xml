@@ -1,82 +1,53 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Tags on Tech101</title>
-    <link>https://leo950413.github.io/tags/</link>
-    <description>Recent content in Tags on Tech101</description>
-    <generator>Hugo</generator>
+    <title>Tags - Tech101</title>
+    <link>https://17wss.github.io/tags/</link>
+    <description>Tags on Tech101</description>
     <language>en-us</language>
     <lastBuildDate>Mon, 07 Apr 2025 00:00:00 +0000</lastBuildDate>
-    <atom:link href="https://leo950413.github.io/tags/index.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="https://17wss.github.io/tags/index.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>Prompt Injection</title>
-      <link>https://leo950413.github.io/tags/prompt-injection/</link>
+      <title>Exploiting Vulnerabilities in Twitch Bots: A Discovery and Technical Analysis</title>
+      <link>https://17wss.github.io/post/llm-attack/</link>
       <pubDate>Mon, 07 Apr 2025 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/prompt-injection/</guid>
-      <description></description>
+      <guid>https://17wss.github.io/post/llm-attack/</guid>
+      <description>The article discusses a vulnerability in Twitch bots, where administrative privileges can be exploited by manipulating queries, causing unintended actions like clearing the chat.</description>
     </item>
     <item>
-      <title>CTF Writeup</title>
-      <link>https://leo950413.github.io/tags/ctf-writeup/</link>
+      <title>CybergonCTF writeup</title>
+      <link>https://17wss.github.io/post/cybergonctf-writeup/</link>
       <pubDate>Sun, 01 Dec 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/ctf-writeup/</guid>
-      <description></description>
+      <guid>https://17wss.github.io/post/cybergonctf-writeup/</guid>
+      <description>Writeups for CybergonCTF challenges covering RSA common modulus (Extended Euclidean Algorithm), JavaScript parseInt() quirks, and SQL injection.</description>
     </item>
     <item>
-      <title>Crypto</title>
-      <link>https://leo950413.github.io/tags/crypto/</link>
+      <title>GlacierCTF writeup</title>
+      <link>https://17wss.github.io/post/glacierctf-writeup/</link>
       <pubDate>Mon, 25 Nov 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/crypto/</guid>
-      <description></description>
+      <guid>https://17wss.github.io/post/glacierctf-writeup/</guid>
+      <description>Crypto writeup for GlacierCTF&#x27;s RSA challenge using Coppersmith&#x27;s method and SageMath.</description>
     </item>
     <item>
-      <title>Assembler</title>
-      <link>https://leo950413.github.io/tags/assembler/</link>
+      <title>Low-Level std::cout and Integer Promotion in C</title>
+      <link>https://17wss.github.io/post/c-class-note/</link>
       <pubDate>Thu, 26 Sep 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/assembler/</guid>
-      <description></description>
+      <guid>https://17wss.github.io/post/c-class-note/</guid>
+      <description>A brief look at std::cout at the assembly level and integer promotion in C, with key examples and insights.</description>
     </item>
     <item>
-      <title>C</title>
-      <link>https://leo950413.github.io/tags/c/</link>
-      <pubDate>Thu, 26 Sep 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/c/</guid>
-      <description></description>
-    </item>
-    <item>
-      <title>C&#43;&#43;</title>
-      <link>https://leo950413.github.io/tags/c&#43;&#43;/</link>
-      <pubDate>Thu, 26 Sep 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/c&#43;&#43;/</guid>
-      <description></description>
-    </item>
-    <item>
-      <title>Integer Promotion</title>
-      <link>https://leo950413.github.io/tags/integer-promotion/</link>
-      <pubDate>Thu, 26 Sep 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/integer-promotion/</guid>
-      <description></description>
-    </item>
-    <item>
-      <title>Pwn</title>
-      <link>https://leo950413.github.io/tags/pwn/</link>
+      <title>DUCTF writeup</title>
+      <link>https://17wss.github.io/post/ductf-writeup/</link>
       <pubDate>Thu, 11 Jul 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/pwn/</guid>
-      <description></description>
+      <guid>https://17wss.github.io/post/ductf-writeup/</guid>
+      <description>DownUnderCTF writeups covering C++ std::vector buffer overflow (pwn), Python eval() jailbreak, and AES-CFB mode decryption.</description>
     </item>
     <item>
-      <title>Github</title>
-      <link>https://leo950413.github.io/tags/github/</link>
+      <title>在Windows上使用Hugo + Github Page架設personal blog</title>
+      <link>https://17wss.github.io/post/my-first-post/</link>
       <pubDate>Mon, 08 Jul 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/github/</guid>
-      <description></description>
-    </item>
-    <item>
-      <title>Hugo</title>
-      <link>https://leo950413.github.io/tags/hugo/</link>
-      <pubDate>Mon, 08 Jul 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/tags/hugo/</guid>
-      <description></description>
+      <guid>https://17wss.github.io/post/my-first-post/</guid>
+      <description>架設personal blog的簡單教學</description>
     </item>
   </channel>
 </rss>
