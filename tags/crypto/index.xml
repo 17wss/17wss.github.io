@@ -1,26 +1,25 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Crypto on Tech101</title>
-    <link>https://leo950413.github.io/tags/crypto/</link>
-    <description>Recent content in Crypto on Tech101</description>
-    <generator>Hugo</generator>
+    <title>Crypto - Tech101</title>
+    <link>https://17wss.github.io/tags/crypto/</link>
+    <description>Posts tagged Crypto on Tech101</description>
     <language>en-us</language>
     <lastBuildDate>Mon, 25 Nov 2024 00:00:00 +0000</lastBuildDate>
-    <atom:link href="https://leo950413.github.io/tags/crypto/index.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="https://17wss.github.io/tags/crypto/index.xml" rel="self" type="application/rss+xml" />
     <item>
       <title>GlacierCTF writeup</title>
-      <link>https://leo950413.github.io/post/glacierctf-writeup/</link>
+      <link>https://17wss.github.io/post/glacierctf-writeup/</link>
       <pubDate>Mon, 25 Nov 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/post/glacierctf-writeup/</guid>
-      <description>rsag</description>
+      <guid>https://17wss.github.io/post/glacierctf-writeup/</guid>
+      <description>Crypto writeup for GlacierCTF&#x27;s RSA challenge using Coppersmith&#x27;s method and SageMath.</description>
     </item>
     <item>
       <title>DUCTF writeup</title>
-      <link>https://leo950413.github.io/post/ductf-writeup/</link>
+      <link>https://17wss.github.io/post/ductf-writeup/</link>
       <pubDate>Thu, 11 Jul 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/post/ductf-writeup/</guid>
-      <description>walk through vector overflow</description>
+      <guid>https://17wss.github.io/post/ductf-writeup/</guid>
+      <description>DownUnderCTF writeups covering C++ std::vector buffer overflow (pwn), Python eval() jailbreak, and AES-CFB mode decryption.</description>
     </item>
   </channel>
 </rss>

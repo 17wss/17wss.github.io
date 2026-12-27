@@ -1,49 +1,82 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-us">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Redirect to a Random Post</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Random Post - Tech101</title>
+  <meta name="description" content="Jump to a random post on Tech101." />
+  <meta name="author" content="17wss" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="../main.min.css" />
+  <link rel="icon" href="../favicon.ico" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+  <link rel="canonical" href="https://17wss.github.io/random_post/" />
+  <link rel="alternate" type="application/rss+xml" href="../index.xml" title="Tech101" />
+  <meta property="og:url" content="https://17wss.github.io/random_post/" />
+  <meta property="og:site_name" content="Tech101" />
+  <meta property="og:title" content="Random Post - Tech101" />
+  <meta property="og:description" content="Jump to a random post on Tech101." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Random Post - Tech101" />
+  <meta name="twitter:description" content="Jump to a random post on Tech101." />
+  <script defer src="../site.js"></script>
 </head>
 <body>
-
-<h1>Redirecting to a Random Post...</h1>
-
-<script>
-    async function fetchSitemap() {
-        try {
-            // Fetch the sitemap.xml file (assumed to be available at the root)
-            const response = await fetch('/sitemap.xml');
-            const xmlText = await response.text();
-            
-            // Define a regex pattern to match valid post URLs
-            const regex = /https:\/\/leo950413\.github\.io\/post\/[a-zA-Z0-9\-]+/g;
-            
-            // Use regex to find all matching URLs in the sitemap
-            const matches = xmlText.match(regex);
-
-            // If there are matches, redirect to a random URL
-            if (matches && matches.length > 0) {
-                redirectToRandomGetURL(matches);
-            } else {
-                console.error("No valid URLs found in sitemap.");
-            }
-        } catch (error) {
-            console.error('Error fetching sitemap:', error);
-        }
-    }
-
-    function redirectToRandomGetURL(urls) {
-        // Select a random URL from the array
-        const randomUrl = urls[Math.floor(Math.random() * urls.length)];
-        
-        // Redirect to the random URL
-        window.location.href = randomUrl;
-    }
-
-    // Start the process by fetching the sitemap
-    fetchSitemap();
-</script>
-
+  <header class="header" id="top">
+    <nav class="nav" aria-label="Primary">
+      <div class="logo">
+        <a href="../">Tech101</a>
+      </div>
+      <ul id="menu">
+        <li><a href="../post/"><span>Posts</span></a></li>
+        <li><a href="../tags/"><span>Tags</span></a></li>
+        <li><a href="../random_post/"><span class="active">Random</span></a></li>
+        <li><a href="../index.xml"><span>RSS</span></a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="main">
+    <div class="source-back-row">
+      <a class="source-back-link" href="../post/">&larr; Back to posts</a>
+    </div>
+    <header class="page-header">
+      <h1>Picking a random post&hellip;</h1>
+      <p class="page-description">Redirecting you automatically. If nothing happens, choose a post below.</p>
+    </header>
+    <nav class="source-toc" aria-label="Available posts">
+      <div class="source-toc-header">
+        <span>All posts</span>
+        <span class="source-toc-meta">6 posts</span>
+      </div>
+      <ul>
+          <li><a href="../post/llm-attack/"><code>Exploiting Vulnerabilities in Twitch Bots: A Discovery and Technical Analysis</code></a><span class="source-toc-meta">Apr 7, 2025</span></li>
+          <li><a href="../post/cybergonctf-writeup/"><code>CybergonCTF writeup</code></a><span class="source-toc-meta">Dec 1, 2024</span></li>
+          <li><a href="../post/glacierctf-writeup/"><code>GlacierCTF writeup</code></a><span class="source-toc-meta">Nov 25, 2024</span></li>
+          <li><a href="../post/c-class-note/"><code>Low-Level std::cout and Integer Promotion in C</code></a><span class="source-toc-meta">Sep 26, 2024</span></li>
+          <li><a href="../post/ductf-writeup/"><code>DUCTF writeup</code></a><span class="source-toc-meta">Jul 11, 2024</span></li>
+          <li><a href="../post/my-first-post/"><code>在Windows上使用Hugo + Github Page架設personal blog</code></a><span class="source-toc-meta">Jul 8, 2024</span></li>
+      </ul>
+    </nav>
+  </main>
+  <footer class="footer">
+    <span>&copy; 2026 Tech101</span> &middot;
+    <a href="https://github.com/17wss" target="_blank" rel="noopener noreferrer">GitHub</a> &middot;
+    <a href="../post/">Posts</a> &middot;
+    <a href="../tags/">Tags</a> &middot;
+    <a href="../index.xml">RSS</a>
+  </footer>
+  <a href="#top" aria-label="Back to top" class="top-link" id="top-link">
+    <svg viewBox="0 0 12 6" aria-hidden="true"><path d="M12 6H0l6-6z" /></svg>
+  </a>
+  <script>
+    (function () {
+      const posts = ["../post/llm-attack/", "../post/cybergonctf-writeup/", "../post/glacierctf-writeup/", "../post/c-class-note/", "../post/ductf-writeup/", "../post/my-first-post/"];
+      if (posts.length > 0) {
+        const pick = posts[Math.floor(Math.random() * posts.length)];
+        window.location.replace(pick);
+      }
+    })();
+  </script>
 </body>
 </html>

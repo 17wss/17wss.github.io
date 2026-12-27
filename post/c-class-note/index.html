@@ -1,343 +1,103 @@
 <!doctype html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<html
-  class="not-ready lg:text-base"
-  style="--bg: #faf8f1"
-  lang="en-us"
->
-  <head>
+<html lang="en-us">
+<head>
   <meta charset="utf-8" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, shrink-to-fit=no"
-  />
-
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Low-Level std::cout and Integer Promotion in C - Tech101</title>
-
-  
-  <meta name="theme-color" />
-
-  
-  
-  
-  
   <meta name="description" content="A brief look at std::cout at the assembly level and integer promotion in C, with key examples and insights." />
   <meta name="author" content="17wss" />
-  
-
-  
-  
-  
-  
-  
-  
-  <link rel="preload stylesheet" as="style" href="https://leo950413.github.io/main.min.css" />
-
-  
-  
-  
-  
-  
-  <link rel="preload" as="image" href="https://leo950413.github.io/theme.svg" />
-
-  
-  
-  
-  
-  <link rel="preload" as="image" href="https://raw.githubusercontent.com/leo950413/leo950413.github.io/refs/heads/master/3.jpg" />
-  
-  
-
-  
-  
-  <link rel="preload" as="image" href="https://leo950413.github.io/github.svg" />
-  
-  
-
-  
-  
-
-  
-  
-  
-  
-<link
-  rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/katex.min.css"
-  integrity="sha384-3UiQGuEI4TTMaFmGIZumfRPtfKQ3trwQE2JgosJxCnGmQpL/lJdjpcHkaaFwHlcI"
-  crossorigin="anonymous"
-/>
-<script
-  defer
-  src="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/katex.min.js"
-  integrity="sha384-G0zcxDFp5LWZtDuRMnBkk3EphCK1lhEf4UEyEM693ka574TZGwo4IWwS6QLzM/2t"
-  crossorigin="anonymous"
-></script>
-<script
-  defer
-  src="https://cdn.jsdelivr.net/npm/katex@0.16.7/dist/contrib/auto-render.min.js"
-  integrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05"
-  crossorigin="anonymous"
-></script>
-
-
-<script>
-  document.addEventListener('DOMContentLoaded', () =>
-    renderMathInElement(document.body, {
-      
-      
-      delimiters: [
-        { left: '$$', right: '$$', display: true },
-        { left: '$', right: '$', display: false },
-      ],
-      
-      throwOnError: false,
-    }),
-  );
-</script>
-
-  
-  
-  
-
-  
-  <link rel="icon" href="https://leo950413.github.io/favicon.ico" />
-  <link rel="apple-touch-icon" href="https://leo950413.github.io/apple-touch-icon.png" />
-
-  
-  <meta name="generator" content="Hugo 0.128.2">
-
-  
-  
-  
-  
-  
-
-
-  
-  
-  <meta itemprop="name" content="Low-Level std::cout and Integer Promotion in C">
-  <meta itemprop="description" content="A brief look at std::cout at the assembly level and integer promotion in C, with key examples and insights.">
-  <meta itemprop="datePublished" content="2024-09-26T00:00:00+00:00">
-  <meta itemprop="dateModified" content="2024-09-26T00:00:00+00:00">
-  <meta itemprop="wordCount" content="416">
-  <meta itemprop="keywords" content="C,C&#43;&#43;,Assembler,Integer Promotion">
-  
-  <meta property="og:url" content="https://leo950413.github.io/post/c-class-note/">
-  <meta property="og:site_name" content="Tech101">
-  <meta property="og:title" content="Low-Level std::cout and Integer Promotion in C">
-  <meta property="og:description" content="A brief look at std::cout at the assembly level and integer promotion in C, with key examples and insights.">
-  <meta property="og:locale" content="en_us">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="post">
-    <meta property="article:published_time" content="2024-09-26T00:00:00+00:00">
-    <meta property="article:modified_time" content="2024-09-26T00:00:00+00:00">
-    <meta property="article:tag" content="C">
-    <meta property="article:tag" content="C&#43;&#43;">
-    <meta property="article:tag" content="Assembler">
-    <meta property="article:tag" content="Integer Promotion">
-
-  
-  
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Low-Level std::cout and Integer Promotion in C">
-  <meta name="twitter:description" content="A brief look at std::cout at the assembly level and integer promotion in C, with key examples and insights.">
-
-  
-  
-  
-  <link rel="canonical" href="https://leo950413.github.io/post/c-class-note/" />
-  
-  
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="../../main.min.css" />
+  <link rel="icon" href="../../favicon.ico" />
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png" />
+  <link rel="canonical" href="https://17wss.github.io/post/c-class-note/" />
+  <link rel="alternate" type="application/rss+xml" href="../../index.xml" title="Tech101" />
+  <meta property="og:url" content="https://17wss.github.io/post/c-class-note/" />
+  <meta property="og:site_name" content="Tech101" />
+  <meta property="og:title" content="Low-Level std::cout and Integer Promotion in C - Tech101" />
+  <meta property="og:description" content="A brief look at std::cout at the assembly level and integer promotion in C, with key examples and insights." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Low-Level std::cout and Integer Promotion in C - Tech101" />
+  <meta name="twitter:description" content="A brief look at std::cout at the assembly level and integer promotion in C, with key examples and insights." />
+  <meta property="article:published_time" content="2024-09-26T00:00:00+00:00" />
+  <meta property="article:modified_time" content="2024-09-26T00:00:00+00:00" />
+  <script defer src="../../site.js"></script>
 </head>
-
-  <body class="text-black duration-200 ease-out dark:text-white">
-    <header class="mx-auto flex h-[4.5rem] max-w-3xl px-8 lg:justify-center">
-  <div class="relative z-50 mr-auto flex items-center">
-    <a
-      class="-translate-x-[1px] -translate-y-[1px] text-2xl font-semibold"
-      href="https://leo950413.github.io/"
-      >Tech101</a
-    >
-    <div
-      class="btn-dark text-[0] ml-4 h-6 w-6 shrink-0 cursor-pointer [background:url(./theme.svg)_left_center/cover_no-repeat] dark:invert dark:[background-position:right]"
-      role="button"
-      aria-label="Dark"
-    ></div>
-  </div>
-
-  <div
-    class="btn-menu relative z-50 -mr-8 flex h-[4.5rem] w-[5rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-2.5 lg:hidden"
-    role="button"
-    aria-label="Menu"
-  ></div>
-
-  
-
-  <script>
-    
-    const htmlClass = document.documentElement.classList;
-    setTimeout(() => {
-      htmlClass.remove('not-ready');
-    }, 10);
-
-    
-    const btnMenu = document.querySelector('.btn-menu');
-    btnMenu.addEventListener('click', () => {
-      htmlClass.toggle('open');
-    });
-
-    
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    const lightBg = '#faf8f1'.replace(/"/g, '');
-    const setDark = (isDark) => {
-      metaTheme.setAttribute('content', isDark ? '#000' : lightBg);
-      htmlClass[isDark ? 'add' : 'remove']('dark');
-      localStorage.setItem('dark', isDark);
-    };
-
-    
-    const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
-    if (htmlClass.contains('dark')) {
-      setDark(true);
-    } else {
-      const darkVal = localStorage.getItem('dark');
-      setDark(darkVal ? darkVal === 'true' : darkScheme.matches);
-    }
-
-    
-    darkScheme.addEventListener('change', (event) => {
-      setDark(event.matches);
-    });
-
-    
-    const btnDark = document.querySelector('.btn-dark');
-    btnDark.addEventListener('click', () => {
-      setDark(localStorage.getItem('dark') !== 'true');
-    });
-  </script>
-
-  <div
-    class="nav-wrapper fixed inset-x-0 top-full z-40 flex h-full select-none flex-col justify-center pb-16 duration-200 dark:bg-black lg:static lg:h-auto lg:flex-row lg:!bg-transparent lg:pb-0 lg:transition-none"
-  >
-    
-    
-    <nav class="lg:ml-12 lg:flex lg:flex-row lg:items-center lg:space-x-6">
-      
-      <a
-        class="block text-center text-2xl leading-[5rem] lg:text-base lg:font-normal"
-        href="/random_post/"
-        >Random post</a
-      >
-      
+<body>
+  <header class="header" id="top">
+    <nav class="nav" aria-label="Primary">
+      <div class="logo">
+        <a href="../../">Tech101</a>
+      </div>
+      <ul id="menu">
+        <li><a href="../../post/"><span class="active">Posts</span></a></li>
+        <li><a href="../../tags/"><span>Tags</span></a></li>
+        <li><a href="../../random_post/"><span>Random</span></a></li>
+        <li><a href="../../index.xml"><span>RSS</span></a></li>
+      </ul>
     </nav>
-    
-
-    
-    <nav
-      class="mt-12 flex justify-center space-x-10 dark:invert lg:ml-12 lg:mt-0 lg:items-center lg:space-x-6"
-    >
-      
-      <a
-        class="h-8 w-8 text-[0] [background:var(--url)_center_center/cover_no-repeat] lg:h-6 lg:w-6"
-        style="--url: url(./github.svg)"
-        href="https://github.com/leo950413"
-        target="_blank"
-        rel="me"
-      >
-        github
-      </a>
-      
-    </nav>
-    
-  </div>
-</header>
-
-
-    <main
-      class="prose prose-neutral relative mx-auto min-h-[calc(100%-9rem)] max-w-3xl px-8 pb-16 pt-12 dark:prose-invert"
-    >
-      
-
-<article>
-  <header class="mb-16">
-    <h1 class="!my-0 pb-2.5">Low-Level std::cout and Integer Promotion in C</h1>
-
-    
-    <div class="text-sm antialiased opacity-60">
-      
-      <time>Sep 26, 2024</time>
-      
-      
-      
-      
-    </div>
-    
   </header>
-
-  <section><h3 id="stdcout-function-in-a-low-level-respective">std::cout function in a low level respective</h3>
+  <main class="main">
+    <article class="post-single source-page">
+      <header class="post-header">
+        <div class="source-back-row">
+          <a class="source-back-link" href="../">&larr; Back to posts</a>
+          <div class="source-actions">
+            <button type="button" class="source-download-btn" data-copy-link>Copy link</button>
+            <a class="source-download-btn" href="../../random_post/">Random post</a>
+          </div>
+        </div>
+        <h1 class="post-title">Low-Level std::cout and Integer Promotion in C</h1>
+        <div class="post-description">A brief look at std::cout at the assembly level and integer promotion in C, with key examples and insights.</div>
+        <div class="post-meta">
+          <time datetime="2024-09-26">Sep 26, 2024</time>
+          <span>&middot;</span>
+          <span>3 min read</span><span>&middot;</span><a class="post-source-link" href="../../tags/c/">#C</a> &middot; <a class="post-source-link" href="../../tags/c++/">#C++</a> &middot; <a class="post-source-link" href="../../tags/assembler/">#Assembler</a> &middot; <a class="post-source-link" href="../../tags/integer-promotion/">#Integer Promotion</a>
+        </div>
+      </header>
+      <nav class="source-toc" aria-label="Table of contents">
+        <div class="source-toc-header">
+          <span>Sections</span>
+          <span class="source-toc-meta">4 entries</span>
+        </div>
+        <ul>
+          <li><a href="#stdcout-function-in-a-low-level-respective"><code>std::cout function in a low level respective</code></a><span class="source-toc-meta">6 code blocks</span></li>
+          <li><a href="#summary"><code>Summary</code></a><span class="source-toc-meta">section 2</span></li>
+          <li><a href="#cool-problem"><code>Cool problem:</code></a><span class="source-toc-meta">2 subsections · 4 code blocks</span></li>
+          <li><a href="#external-resources"><code>External resources</code></a><span class="source-toc-meta">section 4</span></li>
+        </ul>
+      </nav>
+      <div class="post-content">
+<h3 id="stdcout-function-in-a-low-level-respective">std::cout function in a low level respective</h3>
 <hr>
 <h4 id="print-two-constant-numbers">Print two constant numbers</h4>
-<pre tabindex="0"><code>#include&lt;iostream.h&gt;
+<div class="source-block-meta">c++ · 7 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>#include&lt;iostream.h&gt;
 using namespace std;
 int main(){
         int a = 3;
         int b = 4;
         cout &lt;&lt; 2 &lt;&lt; 3;
 }
-</code></pre><pre tabindex="0"><code>   0x0000000000001191 &lt;+8&gt;:     mov    esi,0x2
+</code></pre></div><div class="source-block-meta">asm · 7 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>   0x0000000000001191 &lt;+8&gt;:     mov    esi,0x2
    0x0000000000001196 &lt;+13&gt;:    lea    rax,[rip+0x2ea3]        # 0x4040 &lt;_ZSt4cout@GLIBCXX_3.4&gt;
    0x000000000000119d &lt;+20&gt;:    mov    rdi,rax
    0x00000000000011a0 &lt;+23&gt;:    call   0x1090 &lt;_ZNSolsEi@plt&gt;
    0x00000000000011a5 &lt;+28&gt;:    mov    esi,0x3
    0x00000000000011aa &lt;+33&gt;:    mov    rdi,rax
    0x00000000000011ad &lt;+36&gt;:    call   0x1090 &lt;_ZNSolsEi@plt&gt;
-</code></pre><h4 id="combine-two-strings">Combine two strings</h4>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-c++" data-lang="c++"><span style="display:flex;"><span><span style="color:#75715e">#include&lt;iostream.h&gt;
-</span></span></span><span style="display:flex;"><span><span style="color:#75715e"></span><span style="color:#66d9ef">using</span> <span style="color:#66d9ef">namespace</span> std;
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#66d9ef">int</span> <span style="color:#a6e22e">main</span>(){
-</span></span><span style="display:flex;"><span>        cout <span style="color:#f92672">&lt;&lt;</span> <span style="color:#e6db74">&#34;a&#34;</span> <span style="color:#f92672">&lt;&lt;</span> <span style="color:#e6db74">&#34;b&#34;</span>;
-</span></span><span style="display:flex;"><span>}
-</span></span></code></pre></div><pre tabindex="0"><code>   0x0000000000001191 &lt;+8&gt;:     lea    rax,[rip+0xe6c]        # 0x2004
+</code></pre></div><h4 id="combine-two-strings">Combine two strings</h4>
+<div class="source-block-meta">c++ · 6 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c++" data-lang="c++"><span class="line"><span class="c1">#include&lt;iostream.h&gt;
+</span></span><span class="line"><span class="c1"></span><span class="k">using</span> <span class="kd">namespace</span> std;
+</span><span class="line">
+</span><span class="line"><span class="kt">int</span> <span class="nf">main</span>(){
+</span><span class="line">        cout <span class="o">&lt;&lt;</span> <span class="s">&#34;a&#34;</span> <span class="o">&lt;&lt;</span> <span class="s">&#34;b&#34;</span>;
+</span><span class="line">}
+</span></code></pre></div><div class="source-block-meta">asm · 10 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>   0x0000000000001191 &lt;+8&gt;:     lea    rax,[rip+0xe6c]        # 0x2004
    0x0000000000001198 &lt;+15&gt;:    mov    rsi,rax
    0x000000000000119b &lt;+18&gt;:    lea    rax,[rip+0x2e9e]        # 0x4040 &lt;_ZSt4cout@GLIBCXX_3.4&gt;
    0x00000000000011a2 &lt;+25&gt;:    mov    rdi,rax
@@ -347,14 +107,16 @@ int main(){
    0x00000000000011b4 &lt;+43&gt;:    mov    rsi,rax
    0x00000000000011b7 &lt;+46&gt;:    mov    rdi,rdx
    0x00000000000011ba &lt;+49&gt;:    call   0x1080 &lt;_ZStlsISt11char_traitsIcEERSt13basic_ostreamIcT_ES5_PKc@plt&gt;
-</code></pre><h4 id="combine-a-string-and-a-number">combine a string and a number</h4>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-c++" data-lang="c++"><span style="display:flex;"><span><span style="color:#75715e">#include&lt;iostream.h&gt;
-</span></span></span><span style="display:flex;"><span><span style="color:#75715e"></span><span style="color:#66d9ef">using</span> <span style="color:#66d9ef">namespace</span> std;
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#66d9ef">int</span> <span style="color:#a6e22e">main</span>(){
-</span></span><span style="display:flex;"><span>        cout <span style="color:#f92672">&lt;&lt;</span> <span style="color:#e6db74">&#34;A&#34;</span> <span style="color:#f92672">&lt;&lt;</span> <span style="color:#ae81ff">3</span>;
-</span></span><span style="display:flex;"><span>}
-</span></span></code></pre></div><pre tabindex="0"><code>   0x00000000000011b1 &lt;+8&gt;:     lea    rax,[rip+0xe4c]        # 0x2004
+</code></pre></div><h4 id="combine-a-string-and-a-number">combine a string and a number</h4>
+<div class="source-block-meta">c++ · 6 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c++" data-lang="c++"><span class="line"><span class="c1">#include&lt;iostream.h&gt;
+</span></span><span class="line"><span class="c1"></span><span class="k">using</span> <span class="kd">namespace</span> std;
+</span><span class="line">
+</span><span class="line"><span class="kt">int</span> <span class="nf">main</span>(){
+</span><span class="line">        cout <span class="o">&lt;&lt;</span> <span class="s">&#34;A&#34;</span> <span class="o">&lt;&lt;</span> <span class="mi">3</span>;
+</span><span class="line">}
+</span></code></pre></div><div class="source-block-meta">asm · 8 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>   0x00000000000011b1 &lt;+8&gt;:     lea    rax,[rip+0xe4c]        # 0x2004
    0x00000000000011b8 &lt;+15&gt;:    mov    rsi,rax
    0x00000000000011bb &lt;+18&gt;:    lea    rax,[rip+0x2e7e]        # 0x4040 &lt;_ZSt4cout@GLIBCXX_3.4&gt;
    0x00000000000011c2 &lt;+25&gt;:    mov    rdi,rax
@@ -362,20 +124,22 @@ int main(){
    0x00000000000011ca &lt;+33&gt;:    mov    esi,0x3
    0x00000000000011cf &lt;+38&gt;:    mov    rdi,rax
    0x00000000000011d2 &lt;+41&gt;:    call   0x10b0 &lt;_ZNSolsEi@plt&gt;
-</code></pre><h3 id="summary">Summary</h3>
+</code></pre></div><h3 id="summary">Summary</h3>
 <p>&ndash; rsi or esi is for print value<br>
 &ndash; rdi is the base address of &lt;_ZSt4cout@GLIBCXX_3.4&gt;
-&ndash; cout a string have to use <a href="mailto:_ZStlsISt11char_traitsIcEERSt13basic_ostreamIcT_ES5_PKc@plt">_ZStlsISt11char_traitsIcEERSt13basic_ostreamIcT_ES5_PKc@plt</a>
-&ndash; cout a number have to use <a href="mailto:_ZNSolsEi@plt">_ZNSolsEi@plt</a></p>
+&ndash; cout a string have to use <code>_ZStlsISt11char_traitsIcEERSt13basic_ostreamIcT_ES5_PKc@plt</code>
+&ndash; cout a number have to use <code>_ZNSolsEi@plt</code></p>
 <h2 id="cool-problem">Cool problem:</h2>
 <hr>
-<pre tabindex="0"><code>#include&lt;stdio.h&gt;
+<div class="source-block-meta">c++ · 5 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>#include&lt;stdio.h&gt;
 int main(){
     short int a = 32,767;
     printf(&#34;%d&#34; , a + 1);
 }
-</code></pre><pre tabindex="0"><code>stdout : 32768
-</code></pre><blockquote>
+</code></pre></div><div class="source-block-meta">text · 1 line</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>stdout : 32768
+</code></pre></div><blockquote>
 <p>A short int in C typically stores integers within the range of -32,768 to 32,767 on systems where the size of a short int is 2 bytes. This range may vary depending on the platform and compiler used.</p>
 </blockquote>
 <p>According to the data , printf a&rsquo;s value should overflow the limitation of short data type , will eventually output -32768.</p>
@@ -383,7 +147,8 @@ int main(){
 <p>In short term , printf <code>promote</code> the short int to int , so the final output will become 32768 instead of -32768 , this promotion happen not only in short int but also when type of i is char, or _Bool , to actually handle number in <code>short</code> form , we can use the format specifiers &ldquo;%hd&rdquo; , this should give us the desired output.</p>
 <h3 id="extra-example">Extra example</h3>
 <p>One interesting example from geeksforgeeks</p>
-<pre tabindex="0"><code>#include &lt;stdio.h&gt;
+<div class="source-block-meta">c++ · 16 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>#include &lt;stdio.h&gt;
  
 int main()
 {
@@ -399,100 +164,59 @@ int main()
       printf(&#34;\nNot Same&#34;);
     return 0;
 }
-</code></pre><pre tabindex="0"><code>a = ?
+</code></pre></div><div class="source-block-meta">text · 3 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code>a = ?
 b = ?
 Not Same 
-</code></pre><h2 id="external-resources">External resources</h2>
+</code></pre></div><h2 id="external-resources">External resources</h2>
 <p><a href="https://stackoverflow.com/questions/69310956/printf-with-short-integer-compiler-warning">printf-with-short-integer-compiler-warning</a></p>
 <p><a href="https://www.geeksforgeeks.org/integer-promotions-in-c/">integer-promotions-in-c</a></p>
-</section>
+      </div>
 
-  
-  
-  <footer class="mt-12 flex flex-wrap">
-     
-    <a
-      class="mb-1.5 mr-1.5 rounded-lg bg-black/[3%] px-5 py-1.5 no-underline dark:bg-white/[8%]"
-      href="https://leo950413.github.io/tags/c"
-      >c</a
-    >
-     
-    <a
-      class="mb-1.5 mr-1.5 rounded-lg bg-black/[3%] px-5 py-1.5 no-underline dark:bg-white/[8%]"
-      href="https://leo950413.github.io/tags/c&#43;&#43;"
-      >c&#43;&#43;</a
-    >
-     
-    <a
-      class="mb-1.5 mr-1.5 rounded-lg bg-black/[3%] px-5 py-1.5 no-underline dark:bg-white/[8%]"
-      href="https://leo950413.github.io/tags/assembler"
-      >assembler</a
-    >
-     
-    <a
-      class="mb-1.5 mr-1.5 rounded-lg bg-black/[3%] px-5 py-1.5 no-underline dark:bg-white/[8%]"
-      href="https://leo950413.github.io/tags/integer-promotion"
-      >integer promotion</a
-    >
-    
+      <footer class="post-footer">
+        <ul class="post-tags">
+          <li><a href="../../tags/c/">C</a></li>
+          <li><a href="../../tags/c++/">C++</a></li>
+          <li><a href="../../tags/assembler/">Assembler</a></li>
+          <li><a href="../../tags/integer-promotion/">Integer Promotion</a></li>
+        </ul>
+      <nav class="paginav" aria-label="Post navigation">
+        <a class="prev" href="../glacierctf-writeup/"><span class="title">&larr; Newer</span><span class="label">GlacierCTF writeup</span></a>
+        <a class="next" href="../ductf-writeup/"><span class="title">Older &rarr;</span><span class="label">DUCTF writeup</span></a>
+      </nav>
+      </footer>
+
+      <section class="comments-section" aria-label="Comments">
+        <div class="giscus"></div>
+        <script
+          src="https://giscus.app/client.js"
+          data-repo="17wss/17wss.github.io"
+          data-repo-id="R_kgDOMVSClg"
+          data-category="General"
+          data-category-id="DIC_kwDOMVSCls4CkejD"
+          data-mapping="pathname"
+          data-strict="1"
+          data-reactions-enabled="0"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="light"
+          data-lang="en"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async
+        ></script>
+      </section>
+    </article>
+  </main>
+  <footer class="footer">
+    <span>&copy; 2026 Tech101</span> &middot;
+    <a href="https://github.com/17wss" target="_blank" rel="noopener noreferrer">GitHub</a> &middot;
+    <a href="../../post/">Posts</a> &middot;
+    <a href="../../tags/">Tags</a> &middot;
+    <a href="../../index.xml">RSS</a>
   </footer>
-  
-
-  
-  
-
-  
-  
-
-  
-  
-
-  
-
-
-  
-  <div class="giscus mt-24"></div>
-  <script
-    src="https://giscus.app/client.js"
-    data-repo="leo950413/leo950413.github.io"
-    data-repo-id="R_kgDOMVSClg"
-    data-category="General"
-    data-category-id="DIC_kwDOMVSCls4CkejD"
-    data-mapping="url"
-    data-strict="1"
-    data-reactions-enabled="0"
-    data-emit-metadata="0"
-    data-input-position="top"
-    data-theme="noborder_dark"
-    data-lang="zh-CN"
-    data-loading="lazy"
-    crossorigin="anonymous"
-    async
-  ></script>
-  
-</article>
-
-
-    </main>
-
-    <footer
-  class="opaco mx-auto flex h-[4.5rem] max-w-3xl items-center px-8 text-[0.9em] opacity-60"
->
-  <div class="mr-auto">
-    &copy; 2025
-    <a class="link" href="https://leo950413.github.io/">Tech101</a>
-  </div>
-  <a class="link mx-6" href="https://gohugo.io/" rel="noopener" target="_blank"
-    >Powered by Hugo️️</a
-  >️
-  <a
-    class="link"
-    href="https://github.com/nanxiaobei/hugo-paper"
-    rel="noopener"
-    target="_blank"
-    >✎ Paper</a
-  >
-</footer>
-
-  </body>
+  <a href="#top" aria-label="Back to top" class="top-link" id="top-link">
+    <svg viewBox="0 0 12 6" aria-hidden="true"><path d="M12 6H0l6-6z" /></svg>
+  </a>
+</body>
 </html>

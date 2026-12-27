@@ -1,53 +1,52 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Posts on Tech101</title>
-    <link>https://leo950413.github.io/post/</link>
-    <description>Recent content in Posts on Tech101</description>
-    <generator>Hugo</generator>
+    <title>Posts - Tech101</title>
+    <link>https://17wss.github.io/post/</link>
+    <description>All posts on Tech101</description>
     <language>en-us</language>
     <lastBuildDate>Mon, 07 Apr 2025 00:00:00 +0000</lastBuildDate>
-    <atom:link href="https://leo950413.github.io/post/index.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="https://17wss.github.io/post/index.xml" rel="self" type="application/rss+xml" />
     <item>
       <title>Exploiting Vulnerabilities in Twitch Bots: A Discovery and Technical Analysis</title>
-      <link>https://leo950413.github.io/post/llm-attack/</link>
+      <link>https://17wss.github.io/post/llm-attack/</link>
       <pubDate>Mon, 07 Apr 2025 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/post/llm-attack/</guid>
+      <guid>https://17wss.github.io/post/llm-attack/</guid>
       <description>The article discusses a vulnerability in Twitch bots, where administrative privileges can be exploited by manipulating queries, causing unintended actions like clearing the chat.</description>
     </item>
     <item>
       <title>CybergonCTF writeup</title>
-      <link>https://leo950413.github.io/post/cybergonctf-writeup/</link>
+      <link>https://17wss.github.io/post/cybergonctf-writeup/</link>
       <pubDate>Sun, 01 Dec 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/post/cybergonctf-writeup/</guid>
-      <description>some challenge.</description>
+      <guid>https://17wss.github.io/post/cybergonctf-writeup/</guid>
+      <description>Writeups for CybergonCTF challenges covering RSA common modulus (Extended Euclidean Algorithm), JavaScript parseInt() quirks, and SQL injection.</description>
     </item>
     <item>
       <title>GlacierCTF writeup</title>
-      <link>https://leo950413.github.io/post/glacierctf-writeup/</link>
+      <link>https://17wss.github.io/post/glacierctf-writeup/</link>
       <pubDate>Mon, 25 Nov 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/post/glacierctf-writeup/</guid>
-      <description>rsag</description>
+      <guid>https://17wss.github.io/post/glacierctf-writeup/</guid>
+      <description>Crypto writeup for GlacierCTF&#x27;s RSA challenge using Coppersmith&#x27;s method and SageMath.</description>
     </item>
     <item>
       <title>Low-Level std::cout and Integer Promotion in C</title>
-      <link>https://leo950413.github.io/post/c-class-note/</link>
+      <link>https://17wss.github.io/post/c-class-note/</link>
       <pubDate>Thu, 26 Sep 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/post/c-class-note/</guid>
+      <guid>https://17wss.github.io/post/c-class-note/</guid>
       <description>A brief look at std::cout at the assembly level and integer promotion in C, with key examples and insights.</description>
     </item>
     <item>
       <title>DUCTF writeup</title>
-      <link>https://leo950413.github.io/post/ductf-writeup/</link>
+      <link>https://17wss.github.io/post/ductf-writeup/</link>
       <pubDate>Thu, 11 Jul 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/post/ductf-writeup/</guid>
-      <description>walk through vector overflow</description>
+      <guid>https://17wss.github.io/post/ductf-writeup/</guid>
+      <description>DownUnderCTF writeups covering C++ std::vector buffer overflow (pwn), Python eval() jailbreak, and AES-CFB mode decryption.</description>
     </item>
     <item>
-      <title>在Windows上使用Hugo &#43; Github Page架設personal blog</title>
-      <link>https://leo950413.github.io/post/my-first-post/</link>
+      <title>在Windows上使用Hugo + Github Page架設personal blog</title>
+      <link>https://17wss.github.io/post/my-first-post/</link>
       <pubDate>Mon, 08 Jul 2024 00:00:00 +0000</pubDate>
-      <guid>https://leo950413.github.io/post/my-first-post/</guid>
+      <guid>https://17wss.github.io/post/my-first-post/</guid>
       <description>架設personal blog的簡單教學</description>
     </item>
   </channel>
