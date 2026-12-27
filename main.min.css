@@ -656,8 +656,9 @@ body.home .main {
   border: 0;
 }
 
-/* Images & Figures */
-.post-content img {
+/* Images, Videos & Figures */
+.post-content img,
+.post-content video {
   display: block;
   max-width: 100%;
   height: auto;
@@ -671,8 +672,12 @@ body.home .main {
   margin: 1.5rem auto;
 }
 
-.post-content figure img {
+.post-content figure img,
+.post-content figure video,
+.post-content figure svg {
   margin: 0 auto;
+  max-width: 100%;
+  height: auto;
 }
 
 .post-content figure figcaption {
@@ -690,6 +695,7 @@ body.home .main {
   border-collapse: collapse;
   overflow-x: auto;
   display: block;
+  word-break: normal;
 }
 
 .post-content table th,
@@ -699,6 +705,7 @@ body.home .main {
   line-height: 1.5;
   border-bottom: 1px solid var(--border);
   text-align: center;
+  word-break: normal;
 }
 
 .post-content table th {

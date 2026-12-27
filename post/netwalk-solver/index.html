@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Building a Netwalk Solver from Scratch: From MobaXterm to 1000×1000 Grids (Part 1) - Tech101</title>
+  <meta name="description" content="Starting from naive backtracking, adding human-style border constraint propagation, and resolving the remaining unlocked regions with global connectivity and pocket decomposition." />
+  <meta name="author" content="17wss" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="../../main.min.css" />
+  <link rel="icon" href="../../favicon.ico" />
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png" />
+  <link rel="canonical" href="https://17wss.github.io/post/netwalk-solver/" />
+  <link rel="alternate" type="application/rss+xml" href="../../index.xml" title="Tech101" />
+  <meta property="og:url" content="https://17wss.github.io/post/netwalk-solver/" />
+  <meta property="og:site_name" content="Tech101" />
+  <meta property="og:title" content="Building a Netwalk Solver from Scratch: From MobaXterm to 1000×1000 Grids (Part 1) - Tech101" />
+  <meta property="og:description" content="Starting from naive backtracking, adding human-style border constraint propagation, and resolving the remaining unlocked regions with global connectivity and pocket decomposition." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Building a Netwalk Solver from Scratch: From MobaXterm to 1000×1000 Grids (Part 1) - Tech101" />
+  <meta name="twitter:description" content="Starting from naive backtracking, adding human-style border constraint propagation, and resolving the remaining unlocked regions with global connectivity and pocket decomposition." />
+  <meta property="article:published_time" content="2026-12-27T00:00:00+00:00" />
+  <meta property="article:modified_time" content="2026-12-27T00:00:00+00:00" />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    crossorigin="anonymous"
+  />
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  </script>
+  <script defer src="../../site.js"></script>
+</head>
+<body>
+  <header class="header" id="top">
+    <nav class="nav" aria-label="Primary">
+      <div class="logo">
+        <a href="../../">Tech101</a>
+      </div>
+      <ul id="menu">
+        <li><a href="../../post/"><span class="active">Posts</span></a></li>
+        <li><a href="../../tags/"><span>Tags</span></a></li>
+        <li><a href="../../random_post/"><span>Random</span></a></li>
+        <li><a href="../../index.xml"><span>RSS</span></a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="main">
+    <article class="post-single source-page">
+      <header class="post-header">
+        <div class="source-back-row">
+          <a class="source-back-link" href="../">&larr; Back to posts</a>
+          <div class="source-actions">
+            <button type="button" class="source-download-btn" data-copy-link>Copy link</button>
+            <a class="source-download-btn" href="../../random_post/">Random post</a>
+          </div>
+        </div>
+        <h1 class="post-title">Building a Netwalk Solver from Scratch: From MobaXterm to 1000&times;1000 Grids (Part&nbsp;1)</h1>
+        <div class="post-description">Starting from naive backtracking, adding human-style border constraint propagation, and resolving the remaining unlocked regions with global connectivity and pocket decomposition.</div>
+        <div class="post-meta">
+          <time datetime="2026-12-27">Dec 27, 2026</time>
+          <span>&middot;</span>
+          <span>8 min read</span><span>&middot;</span><a class="post-source-link" href="../../tags/algorithm/">#Algorithm</a><span>&middot;</span><a class="post-source-link" href="../../tags/c++/">#C++</a>
+        </div>
+      </header>
+      <nav class="source-toc" aria-label="Table of contents">
+        <div class="source-toc-header">
+          <span>Sections</span>
+          <span class="source-toc-meta">7 entries</span>
+        </div>
+        <ul>
+          <li><a href="#introduction-to-netwalk"><code>Introduction to Netwalk</code></a><span class="source-toc-meta">3 subsections &middot; 2 diagrams</span></li>
+          <li><a href="#naive-backtracking"><code>Attempt 1: Naive Backtracking</code></a><span class="source-toc-meta">1 code block &middot; 1 table</span></li>
+          <li><a href="#constraint-propagation"><code>Attempt 2: Human-Style Preprocessing &amp; Constraint Propagation</code></a><span class="source-toc-meta">2 visuals &middot; 1 code block &middot; 1 table</span></li>
+          <li><a href="#problem-loops-and-islands"><code>Problem 1 &rarr; Solution: Global Loops &amp; Dead Islands</code></a><span class="source-toc-meta">1 diagram &middot; 1 table</span></li>
+          <li><a href="#problem-isolated-pockets"><code>Problem 2 &rarr; Solution: Isolated Unlocked Pockets</code></a><span class="source-toc-meta">1 diagram</span></li>
+          <li><a href="#complete-search"><code>The Fallback Engine: Complete Search</code></a><span class="source-toc-meta">1 animation &middot; 1 table</span></li>
+          <li><a href="#final-performance"><code>Final Performance</code></a><span class="source-toc-meta">1 table</span></li>
+        </ul>
+      </nav>
+      <div class="post-content">
+<p>While taking a <strong>VLSI</strong> course, I spent a lot of time SSHed into the lab&rsquo;s Linux servers through <strong>MobaXterm</strong>, waiting for RTL simulations, synthesis runs, and place-and-route jobs to finish. Somewhere between checking timing reports and staring at terminal logs, I noticed MobaXterm&rsquo;s <em>Games</em> menu&mdash;and clicked on <strong>Netwalk</strong>.</p>
+<p>One quick <code>5&times;5</code> board turned into <code>9&times;9</code>, then wrapping boards, and before long I was hooked. Playing Netwalk inside MobaXterm is deceptively addictive: a few rotations light up half the screen in bright cyan, until a single misplaced elbow traps you in a red loop. Eventually, curiosity won over manual clicking, and I set out to build a solver&mdash;and later a 100% unique-puzzle generator&mdash;fast enough to crush million-cell boards in milliseconds.</p>
+
+<figure>
+  <video src="./netwalk-demo.mp4" width="384" controls autoplay loop muted playsinline>
+    Your browser does not support embedded video. <a href="./netwalk-demo.mp4">Download the Netwalk gameplay demo</a>.
+  </video>
+  <figcaption>Playing a classic 5&times;5 Netwalk puzzle in the MobaXterm-style GUI: click tiles to rotate wires 90&deg; until every terminal lights up cyan from the central black server.</figcaption>
+</figure>
+
+<h2 id="introduction-to-netwalk">Introduction to Netwalk</h2>
+<p>MobaXterm&rsquo;s <strong>Netwalk</strong> is a packaged build of Simon Tatham&rsquo;s classic logic puzzle <em>Net</em> (also known online as <em>Pipes</em>). Every puzzle lives on a $W \times H$ grid of square tiles, with a single <strong>central server</strong> sitting in the middle (the solid black square) and a scattered network of cables and endpoint terminals.</p>
+
+<h3 id="the-goal">The Goal</h3>
+<p>Every tile on the board can be rotated 90&deg; in place&mdash;left-click rotates counterclockwise, right-click rotates clockwise, and middle-click (or Space) locks a tile once you are certain of its orientation. You never move tiles across the grid; you only rotate them.</p>
+<p>The puzzle is solved when power flows from the central server to every single tile under three strict rules:</p>
+<ol>
+<li><strong>Full connectivity:</strong> Every cable and every terminal computer (the blue squares, which turn bright cyan once powered) must connect back to the central black server in one unified network.</li>
+<li><strong>No loose ends:</strong> Every open wire port must meet a matching port on the adjacent tile&mdash;never pointing into an empty side or an outer wall.</li>
+<li><strong>No loops:</strong> Closed cycles are forbidden. In MobaXterm&rsquo;s GUI, any set of wires forming a loop immediately turns <strong>red</strong> as a warning.</li>
+</ol>
+<p>In graph-theory terms, rotating the tiles into a valid solution is equivalent to forming a single <strong>spanning tree</strong> over all $N = W \cdot H$ cells of the grid: connected, acyclic, with exactly $N - 1$ active edges.</p>
+
+<h3 id="types-of-wires">Types of Wires</h3>
+<p>Each tile has a fixed shape determined by its number of ports (degree) and how many distinct 90&deg; orientations it can take:</p>
+
+<figure>
+  <svg viewBox="0 0 564 176" width="564" height="176" role="img" aria-label="The four Netwalk wire types: Endpoint, Straight, Elbow, and T-Junction" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .tile-bg { fill: #f0f0f0; stroke: #9a9a9a; stroke-width: 1.5; }
+      .wire-out { stroke: #000000; stroke-width: 9; stroke-linecap: butt; }
+      .wire-in { stroke: #00ffff; stroke-width: 6; stroke-linecap: butt; }
+      .lbl-name { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .lbl-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; fill: #6c6c6c; text-anchor: middle; }
+    </style>
+
+    <!-- 1. Endpoint / Pin -->
+    <g transform="translate(36, 16)">
+      <rect class="tile-bg" x="0" y="0" width="84" height="84" rx="2" />
+      <line class="wire-out" x1="42" y1="42" x2="84" y2="42" />
+      <line class="wire-in" x1="42" y1="42" x2="84" y2="42" />
+      <rect x="24" y="24" width="36" height="36" fill="#00ffff" stroke="#000000" stroke-width="1.5" />
+      <text class="lbl-name" x="42" y="110">Endpoint (Pin)</text>
+      <text class="lbl-sub" x="42" y="128">deg 1 &middot; 4 states</text>
+      <text class="lbl-sub" x="42" y="144">terminal node</text>
+    </g>
+
+    <!-- 2. Straight -->
+    <g transform="translate(172, 16)">
+      <rect class="tile-bg" x="0" y="0" width="84" height="84" rx="2" />
+      <line class="wire-out" x1="0" y1="42" x2="84" y2="42" />
+      <line class="wire-in" x1="0" y1="42" x2="84" y2="42" />
+      <text class="lbl-name" x="42" y="110">Straight</text>
+      <text class="lbl-sub" x="42" y="128">deg 2 &middot; 2 states</text>
+      <text class="lbl-sub" x="42" y="144">strongest clue</text>
+    </g>
+
+    <!-- 3. Elbow / Corner -->
+    <g transform="translate(308, 16)">
+      <rect class="tile-bg" x="0" y="0" width="84" height="84" rx="2" />
+      <line class="wire-out" x1="42" y1="0" x2="42" y2="46.5" />
+      <line class="wire-out" x1="37.5" y1="42" x2="84" y2="42" />
+      <line class="wire-in" x1="42" y1="0" x2="42" y2="45" />
+      <line class="wire-in" x1="39" y1="42" x2="84" y2="42" />
+      <text class="lbl-name" x="42" y="110">Elbow (Corner)</text>
+      <text class="lbl-sub" x="42" y="128">deg 2 &middot; 4 states</text>
+      <text class="lbl-sub" x="42" y="144">90&deg; bend</text>
+    </g>
+
+    <!-- 4. T-Junction -->
+    <g transform="translate(444, 16)">
+      <rect class="tile-bg" x="0" y="0" width="84" height="84" rx="2" />
+      <line class="wire-out" x1="0" y1="42" x2="84" y2="42" />
+      <line class="wire-out" x1="42" y1="0" x2="42" y2="46.5" />
+      <line class="wire-in" x1="0" y1="42" x2="84" y2="42" />
+      <line class="wire-in" x1="42" y1="0" x2="42" y2="45" />
+      <text class="lbl-name" x="42" y="110">T-Junction</text>
+      <text class="lbl-sub" x="42" y="128">deg 3 &middot; 4 states</text>
+      <text class="lbl-sub" x="42" y="144">3-way branch</text>
+    </g>
+  </svg>
+  <figcaption>The four wire types in Netwalk, along with each tile&rsquo;s port degree and number of distinct 90&deg; orientations.</figcaption>
+</figure>
+
+<ul>
+<li><strong>Endpoint / Pin (Degree 1, 4 states):</strong> A terminal computer with a single cable stub. Two adjacent endpoints can never point directly into each other (unless the entire board is just 2 tiles), because doing so would seal them into an isolated 2-cell island cut off from the server.</li>
+<li><strong>Straight Pipe (Degree 2, 2 states):</strong> Runs either horizontally (<code>─</code>) or vertically (<code>│</code>). Because it has only <em>two</em> possible orientations, learning even a single side&mdash;connected or disconnected&mdash;immediately locks all four sides of the tile.</li>
+<li><strong>Elbow / Corner (Degree 2, 4 states):</strong> Connects two perpendicular edges (<code>└</code>, <code>┌</code>, <code>┐</code>, <code>┘</code>). Whenever one port is forced ON, the opposite port is automatically forced OFF.</li>
+<li><strong>T-Junction (Degree 3, 4 states):</strong> Connects three edges and leaves one flat side closed. It is uniquely determined as soon as you know which single neighbor it does <em>not</em> connect to.</li>
+</ul>
+
+<h3 id="wrapping-vs-non-wrapping">Non-Wrapping vs. Wrapping Mode</h3>
+<p>MobaXterm offers two fundamentally different board topologies under the <code>Type</code> menu:</p>
+
+<figure>
+  <svg viewBox="0 0 660 236" width="660" height="236" role="img" aria-label="Comparison between Non-Wrapping bounded mode with red barrier walls and Wrapping torus mode where wires connect across opposite edges" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .mode-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .mode-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; fill: #6c6c6c; text-anchor: middle; }
+      .cell { fill: #f0f0f0; stroke: #9a9a9a; stroke-width: 1; }
+      .w-out { stroke: #000000; stroke-width: 7; stroke-linecap: butt; }
+      .w-in { stroke: #00ffff; stroke-width: 4.5; stroke-linecap: butt; }
+      .arrow-arc { fill: none; stroke: #2563eb; stroke-width: 1.6; stroke-dasharray: 4 3; }
+      .wrap-lbl { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #2563eb; }
+    </style>
+    <defs>
+      <marker id="arrowhead" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+        <polygon points="0 0, 7 3.5, 0 7" fill="#2563eb" />
+      </marker>
+    </defs>
+
+    <!-- Left: Non-Wrapping -->
+    <g transform="translate(88, 38)">
+      <text class="mode-title" x="66" y="-16">Non-Wrapping (Bounded Grid)</text>
+      <!-- 3x3 cells (44px each = 132x132) -->
+      <rect class="cell" x="0" y="0" width="44" height="44" />
+      <rect class="cell" x="44" y="0" width="44" height="44" />
+      <rect class="cell" x="88" y="0" width="44" height="44" />
+      <rect class="cell" x="0" y="44" width="44" height="44" />
+      <rect class="cell" x="44" y="44" width="44" height="44" />
+      <rect class="cell" x="88" y="44" width="44" height="44" />
+      <rect class="cell" x="0" y="88" width="44" height="44" />
+      <rect class="cell" x="44" y="88" width="44" height="44" />
+      <rect class="cell" x="88" y="88" width="44" height="44" />
+
+      <!-- Valid 3x3 non-wrapping spanning tree (max deg 3) -->
+      <line class="w-out" x1="22" y1="22" x2="110" y2="22" />
+      <line class="w-out" x1="22" y1="18.5" x2="22" y2="110" />
+      <line class="w-out" x1="22" y1="66" x2="110" y2="66" />
+      <line class="w-out" x1="66" y1="66" x2="66" y2="110" />
+      <line class="w-out" x1="62.5" y1="110" x2="110" y2="110" />
+
+      <line class="w-in" x1="22" y1="22" x2="110" y2="22" />
+      <line class="w-in" x1="22" y1="19.75" x2="22" y2="110" />
+      <line class="w-in" x1="22" y1="66" x2="110" y2="66" />
+      <line class="w-in" x1="66" y1="66" x2="66" y2="110" />
+      <line class="w-in" x1="63.75" y1="110" x2="110" y2="110" />
+
+      <!-- Center server -->
+      <rect x="55" y="55" width="22" height="22" fill="#000000" />
+      <!-- Terminals -->
+      <rect x="100" y="12" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.2" />
+      <rect x="100" y="56" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.2" />
+      <rect x="12" y="100" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.2" />
+      <rect x="100" y="100" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.2" />
+
+      <!-- Red-black barrier border -->
+      <rect x="-3" y="-3" width="138" height="138" fill="none" stroke="#000000" stroke-width="5" />
+      <rect x="-2" y="-2" width="136" height="136" fill="none" stroke="#d80000" stroke-width="3" />
+
+      <text class="mode-sub" x="66" y="168">Red barrier blocks outer ports</text>
+      <text class="mode-sub" x="66" y="184">Edges &amp; corners give free clues</text>
+    </g>
+
+    <!-- Right: Wrapping -->
+    <g transform="translate(426, 38)">
+      <text class="mode-title" x="66" y="-16">Wrapping (Torus Grid)</text>
+      <rect class="cell" x="0" y="0" width="44" height="44" />
+      <rect class="cell" x="44" y="0" width="44" height="44" />
+      <rect class="cell" x="88" y="0" width="44" height="44" />
+      <rect class="cell" x="0" y="44" width="44" height="44" />
+      <rect class="cell" x="44" y="44" width="44" height="44" />
+      <rect class="cell" x="88" y="44" width="44" height="44" />
+      <rect class="cell" x="0" y="88" width="44" height="44" />
+      <rect class="cell" x="44" y="88" width="44" height="44" />
+      <rect class="cell" x="88" y="88" width="44" height="44" />
+
+      <!-- Valid 3x3 wrapping spanning tree (max deg 3, uses BOTH R<->L and T<->B wraps!) -->
+      <!-- Server (1,1): R, U, D -->
+      <!-- R branch: (1,1)->(1,2)->[wrap R->L]->(1,0)->(0,0) -->
+      <line class="w-out" x1="66" y1="66" x2="132" y2="66" />
+      <line class="w-out" x1="0" y1="66" x2="25.5" y2="66" />
+      <line class="w-out" x1="22" y1="22" x2="22" y2="69.5" />
+      <!-- U branch: (1,1)->(0,1)->(0,2)->[wrap T->B]->(2,2) -->
+      <line class="w-out" x1="66" y1="18.5" x2="66" y2="66" />
+      <line class="w-out" x1="62.5" y1="22" x2="113.5" y2="22" />
+      <line class="w-out" x1="110" y1="0" x2="110" y2="25.5" />
+      <line class="w-out" x1="110" y1="110" x2="110" y2="132" />
+      <!-- D branch: (1,1)->(2,1)->(2,0) -->
+      <line class="w-out" x1="66" y1="66" x2="66" y2="113.5" />
+      <line class="w-out" x1="22" y1="110" x2="69.5" y2="110" />
+
+      <line class="w-in" x1="66" y1="66" x2="132" y2="66" />
+      <line class="w-in" x1="0" y1="66" x2="24.25" y2="66" />
+      <line class="w-in" x1="22" y1="22" x2="22" y2="68.25" />
+      <line class="w-in" x1="66" y1="19.75" x2="66" y2="66" />
+      <line class="w-in" x1="63.75" y1="22" x2="112.25" y2="22" />
+      <line class="w-in" x1="110" y1="0" x2="110" y2="24.25" />
+      <line class="w-in" x1="110" y1="110" x2="110" y2="132" />
+      <line class="w-in" x1="66" y1="66" x2="66" y2="112.25" />
+      <line class="w-in" x1="22" y1="110" x2="68.25" y2="110" />
+
+      <!-- Center server (T-junction) -->
+      <rect x="55" y="55" width="22" height="22" fill="#000000" />
+      <!-- Terminals: (0,0), (2,0), (2,2) -->
+      <rect x="12" y="12" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.2" />
+      <rect x="12" y="100" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.2" />
+      <rect x="100" y="100" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.2" />
+
+      <!-- Dashed torus edge -->
+      <rect x="-1" y="-1" width="134" height="134" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 3" />
+
+      <!-- R <-> L wrap arrow -->
+      <path class="arrow-arc" d="M 136 66 C 154 66, 154 148, 66 148 C -22 148, -22 66, -6 66" marker-end="url(#arrowhead)" />
+      <text class="wrap-lbl" x="150" y="61">R&harr;L</text>
+
+      <!-- T <-> B wrap arrow -->
+      <path class="arrow-arc" d="M 110 -4 C 110 -18, 174 -18, 174 66 C 174 146, 110 146, 110 137" marker-end="url(#arrowhead)" />
+      <text class="wrap-lbl" x="178" y="20">T&harr;B</text>
+
+      <text class="mode-sub" x="66" y="168">Opposite edges wrap seamlessly</text>
+      <text class="mode-sub" x="66" y="184">No walls, no corners, pure torus</text>
+    </g>
+  </svg>
+  <figcaption>Non-wrapping mode encloses the grid in MobaXterm&rsquo;s red barrier wall; wrapping mode glues opposite edges into a torus so wires exit one side and enter the other.</figcaption>
+</figure>
+
+<ul>
+<li><strong>Non-Wrapping Mode (Bounded Grid):</strong> The board is surrounded by a thick red-and-black barrier wall. No wire may point out of bounds. For a human player, this boundary is the easiest place to start: a straight pipe on the top edge <em>must</em> lie horizontally, a T-junction along a wall has only <em>one</em> legal orientation, and a corner tile can never hold a T-junction at all. Those edge constraints trigger long domino chains of deductions inward.</li>
+<li><strong>Wrapping Mode (Torus Topology):</strong> The red wall vanishes, replaced by wrap-around borders: a wire leaving the rightmost column enters the leftmost column on the same row, and a wire leaving the top row enters the bottom row in the same column. Every cell has four valid neighbors, so there are <strong>no corners and no edge clues</strong>&mdash;you can even press the arrow keys to pan the entire grid! Because you lose all boundary anchors, wrapping mode feels noticeably harder by hand and forces you to rely on local patterns (like adjacent 1-way pins and straight-pipe chains) to get a foothold.</li>
+</ul>
+
+<h2 id="naive-backtracking">Attempt 1: Naive Backtracking</h2>
+<p>The simplest possible solver does zero preprocessing: walk the grid cell by cell in row-major order (<code>0</code> through $N - 1$), try every rotation of the current tile, keep only orientations that respect the outer walls and match the already-placed <strong>Left</strong> and <strong>Up</strong> neighbors, and once all $N$ tiles are placed, run a BFS to check whether the result is a single spanning tree.</p>
+
+<h3>How Big Is the Search Space?</h3>
+<p>Every tile on the board has at least $2$ distinct orientations (a straight pipe) and at most $4$ distinct orientations (an endpoint, elbow, or T-junction). Across an $N$-cell board, the raw number of tile configurations $C$ is therefore squeezed directly between $2^N$ and $4^N$:</p>
+$$2^{N} \le C \le 4^{N}$$
+<p>Checking the Left and Up neighbors during row-major DFS prunes many invalid combinations early, since two of a tile&rsquo;s four sides are already fixed by previously placed cells. However, row-major DFS still has no foresight into the rest of the board and never detects a cycle or disconnected island until it reaches cell $N - 1$.</p>
+
+<div class="source-block-meta">naive_backtrack.cpp &middot; 24 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="kt">bool</span> <span class="nf">dfs</span>(<span class="kt">int</span> idx) {
+</span><span class="line">    <span class="o">++</span>nodes;
+</span><span class="line">    <span class="k">if</span> (idx <span class="o">==</span> n) <span class="k">return</span> <span class="nf">is_spanning_tree</span>(w, h, grid);
+</span><span class="line">
+</span><span class="line">    <span class="kt">int</span> r <span class="o">=</span> idx <span class="o">/</span> w, c <span class="o">=</span> idx <span class="o">%</span> w;
+</span><span class="line">    <span class="kt">uint8_t</span> s <span class="o">=</span> shape[idx];
+</span><span class="line">    <span class="kt">bool</span> need_l <span class="o">=</span> (c <span class="o">&gt;</span> <span class="mi">0</span>) <span class="o">&amp;&amp;</span> ((grid[idx <span class="o">-</span> <span class="mi">1</span>] <span class="o">&amp;</span> DIR_R) <span class="o">!=</span> <span class="mi">0</span>);
+</span><span class="line">    <span class="kt">bool</span> need_u <span class="o">=</span> (r <span class="o">&gt;</span> <span class="mi">0</span>) <span class="o">&amp;&amp;</span> ((grid[idx <span class="o">-</span> w] <span class="o">&amp;</span> DIR_D) <span class="o">!=</span> <span class="mi">0</span>);
+</span><span class="line">
+</span><span class="line">    <span class="k">for</span> (<span class="kt">uint8_t</span> rot <span class="o">=</span> <span class="mi">0</span>; rot <span class="o">&lt;</span> tbl.num_rots[s]; <span class="o">++</span>rot) {
+</span><span class="line">        <span class="kt">uint8_t</span> m <span class="o">=</span> tbl.rot_to_mask[s][rot];
+</span><span class="line">        <span class="k">if</span> (r <span class="o">==</span> <span class="mi">0</span> <span class="o">&amp;&amp;</span> (m <span class="o">&amp;</span> DIR_U)) <span class="k">continue</span>;
+</span><span class="line">        <span class="k">if</span> (r <span class="o">==</span> h <span class="o">-</span> <span class="mi">1</span> <span class="o">&amp;&amp;</span> (m <span class="o">&amp;</span> DIR_D)) <span class="k">continue</span>;
+</span><span class="line">        <span class="k">if</span> (c <span class="o">==</span> <span class="mi">0</span> <span class="o">&amp;&amp;</span> (m <span class="o">&amp;</span> DIR_L)) <span class="k">continue</span>;
+</span><span class="line">        <span class="k">if</span> (c <span class="o">==</span> w <span class="o">-</span> <span class="mi">1</span> <span class="o">&amp;&amp;</span> (m <span class="o">&amp;</span> DIR_R)) <span class="k">continue</span>;
+</span><span class="line">        <span class="k">if</span> (c <span class="o">&gt;</span> <span class="mi">0</span> <span class="o">&amp;&amp;</span> (((m <span class="o">&amp;</span> DIR_L) <span class="o">!=</span> <span class="mi">0</span>) <span class="o">!=</span> need_l)) <span class="k">continue</span>;
+</span><span class="line">        <span class="k">if</span> (r <span class="o">&gt;</span> <span class="mi">0</span> <span class="o">&amp;&amp;</span> (((m <span class="o">&amp;</span> DIR_U) <span class="o">!=</span> <span class="mi">0</span>) <span class="o">!=</span> need_u)) <span class="k">continue</span>;
+</span><span class="line">
+</span><span class="line">        grid[idx] <span class="o">=</span> m;
+</span><span class="line">        <span class="k">if</span> (<span class="nf">dfs</span>(idx <span class="o">+</span> <span class="mi">1</span>)) <span class="k">return</span> <span class="kc">true</span>;
+</span><span class="line">    }
+</span><span class="line">    <span class="k">return</span> <span class="kc">false</span>;
+</span><span class="line">}
+</span></code></pre></div>
+
+<h3>Evaluating Naive Backtracking ($n = 5, 10, 20, 30, 40$)</h3>
+<p>Compiled with <code>g++ -std=c++14 -O3 -march=native</code> and evaluated across <strong>5 unique-solution non-wrapping puzzles per size</strong> (capped at 30 s per puzzle):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Board Size</th>
+      <th>Cells ($N$)</th>
+      <th>Average Time</th>
+      <th>Avg. Search States</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>5&times;5</code></strong></td>
+      <td>25</td>
+      <td>0.003 ms</td>
+      <td>33</td>
+    </tr>
+    <tr>
+      <td><strong><code>10&times;10</code></strong></td>
+      <td>100</td>
+      <td>0.018 ms</td>
+      <td>714</td>
+    </tr>
+    <tr>
+      <td><strong><code>20&times;20</code></strong></td>
+      <td>400</td>
+      <td>0.117 ms</td>
+      <td>7,938</td>
+    </tr>
+    <tr>
+      <td><strong><code>30&times;30</code></strong></td>
+      <td>900</td>
+      <td><strong>189.526 ms</strong></td>
+      <td><strong>22,276,504</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>40&times;40</code></strong></td>
+      <td>1,600</td>
+      <td><strong>&gt; 8.44 s</strong> <em>(1/5 &gt; 30 s)</em></td>
+      <td><strong>&gt; 681,514,750</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="constraint-propagation">Attempt 2: Human-Style Preprocessing &amp; Constraint Propagation</h2>
+<p>When a human plays Netwalk in MobaXterm, nobody starts by guessing tile <code>(0, 0)</code> and hoping for the best. Instead, you scan the <strong>outer boundary first</strong>&mdash;where the red wall immediately eliminates outward orientations&mdash;and rule out adjacent 1-way pins:</p>
+
+<figure>
+  <svg viewBox="0 0 640 184" width="640" height="184" role="img" aria-label="Four static preprocessing cases: Straight on wall, T-junction on wall, Corner elbow, and Adjacent 1-way pins" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .p-tile { fill: #f0f0f0; stroke: #9a9a9a; stroke-width: 1.5; }
+      .p-wout { stroke: #000000; stroke-width: 9; stroke-linecap: butt; }
+      .p-win { stroke: #00ffff; stroke-width: 6; stroke-linecap: butt; }
+      .p-ghost { stroke: #999999; stroke-width: 4; stroke-dasharray: 4 3; stroke-linecap: butt; }
+      .p-x { stroke: #d80000; stroke-width: 2.6; stroke-linecap: round; }
+      .p-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .p-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #6c6c6c; text-anchor: middle; }
+    </style>
+
+    <!-- Case 1: Straight on Wall -->
+    <g transform="translate(45, 18)">
+      <rect class="p-tile" x="0" y="0" width="84" height="84" />
+      <!-- Blocked vertical ghost -->
+      <line class="p-ghost" x1="42" y1="6" x2="42" y2="78" />
+      <!-- Forced horizontal cyan wire -->
+      <line class="p-wout" x1="0" y1="42" x2="84" y2="42" />
+      <line class="p-win" x1="0" y1="42" x2="84" y2="42" />
+      <!-- Top red-black barrier wall -->
+      <line x1="-2" y1="0" x2="86" y2="0" stroke="#000000" stroke-width="6" />
+      <line x1="-2" y1="0" x2="86" y2="0" stroke="#d80000" stroke-width="3.5" />
+      <!-- Red X on blocked top port -->
+      <line class="p-x" x1="36" y1="10" x2="48" y2="22" />
+      <line class="p-x" x1="48" y1="10" x2="36" y2="22" />
+      <text class="p-title" x="42" y="110">Straight on Wall</text>
+      <text class="p-sub" x="42" y="128">vertical blocked</text>
+      <text class="p-sub" x="42" y="144">locked (1 state)</text>
+    </g>
+
+    <!-- Case 2: T-Junction on Wall -->
+    <g transform="translate(183, 18)">
+      <rect class="p-tile" x="0" y="0" width="84" height="84" />
+      <!-- Blocked upward port -->
+      <line class="p-ghost" x1="42" y1="6" x2="42" y2="38" />
+      <!-- Forced T facing down -->
+      <line class="p-wout" x1="0" y1="42" x2="84" y2="42" />
+      <line class="p-wout" x1="42" y1="37.5" x2="42" y2="84" />
+      <line class="p-win" x1="0" y1="42" x2="84" y2="42" />
+      <line class="p-win" x1="42" y1="39" x2="42" y2="84" />
+      <!-- Top red-black barrier wall -->
+      <line x1="-2" y1="0" x2="86" y2="0" stroke="#000000" stroke-width="6" />
+      <line x1="-2" y1="0" x2="86" y2="0" stroke="#d80000" stroke-width="3.5" />
+      <!-- Red X on top -->
+      <line class="p-x" x1="36" y1="10" x2="48" y2="22" />
+      <line class="p-x" x1="48" y1="10" x2="36" y2="22" />
+      <text class="p-title" x="42" y="110">T-Junction on Wall</text>
+      <text class="p-sub" x="42" y="128">flat side hits wall</text>
+      <text class="p-sub" x="42" y="144">locked (1 state)</text>
+    </g>
+
+    <!-- Case 3: Corner Elbow -->
+    <g transform="translate(321, 18)">
+      <rect class="p-tile" x="0" y="0" width="84" height="84" />
+      <!-- Forced elbow pointing right & down -->
+      <line class="p-wout" x1="37.5" y1="42" x2="84" y2="42" />
+      <line class="p-wout" x1="42" y1="37.5" x2="42" y2="84" />
+      <line class="p-win" x1="39" y1="42" x2="84" y2="42" />
+      <line class="p-win" x1="42" y1="39" x2="42" y2="84" />
+      <!-- Top + Left red-black barrier walls -->
+      <polyline points="86,0 0,0 0,86" fill="none" stroke="#000000" stroke-width="6" stroke-linejoin="miter" />
+      <polyline points="86,0 0,0 0,86" fill="none" stroke="#d80000" stroke-width="3.5" stroke-linejoin="miter" />
+      <!-- Red X on Top and Left -->
+      <line class="p-x" x1="36" y1="10" x2="48" y2="22" />
+      <line class="p-x" x1="48" y1="10" x2="36" y2="22" />
+      <line class="p-x" x1="10" y1="36" x2="22" y2="48" />
+      <line class="p-x" x1="22" y1="36" x2="10" y2="48" />
+      <text class="p-title" x="42" y="110">Corner Elbow</text>
+      <text class="p-sub" x="42" y="128">2 walls blocked</text>
+      <text class="p-sub" x="42" y="144">locked (1 state)</text>
+    </g>
+
+    <!-- Case 4: Adjacent 1-Way Pins -->
+    <g transform="translate(459, 18)">
+      <rect class="p-tile" x="0" y="8" width="68" height="68" />
+      <rect class="p-tile" x="68" y="8" width="68" height="68" />
+      <!-- Ghost forbidden connection between them -->
+      <line class="p-ghost" x1="34" y1="42" x2="102" y2="42" />
+      <!-- Left and Right blue terminal squares -->
+      <rect x="20" y="28" width="28" height="28" fill="#0000ff" stroke="#000000" stroke-width="1.5" />
+      <rect x="88" y="28" width="28" height="28" fill="#0000ff" stroke="#000000" stroke-width="1.5" />
+      <!-- Red X across shared edge -->
+      <line class="p-x" x1="60" y1="34" x2="76" y2="50" />
+      <line class="p-x" x1="76" y1="34" x2="60" y2="50" />
+      <text class="p-title" x="68" y="110">Adjacent Pins</text>
+      <text class="p-sub" x="68" y="128">shared edge blocked</text>
+      <text class="p-sub" x="68" y="144">avoids 2-tile island</text>
+    </g>
+  </svg>
+  <figcaption>Static preprocessing rules that lock border tiles and forbid isolated 2-tile pin pairs before any search begins.</figcaption>
+</figure>
+
+<ol>
+<li><strong>Outer walls eliminate outward ports:</strong> As shown above, a straight pipe on a wall must run parallel to it, a T-junction on a wall has only one legal orientation, and a corner elbow is immediately forced inward.</li>
+<li><strong>Adjacent 1-way pins cannot connect:</strong> On any board larger than 2 tiles, two neighboring endpoints can never point at each other&mdash;doing so would seal them into an isolated 2-cell island.</li>
+<li><strong>Domino propagation inward:</strong> Whenever a tile&rsquo;s remaining valid rotations shrink, we compute its <strong>MUST-connect</strong> ports (present in <em>all</em> remaining rotations, via bitwise AND) and <strong>CANNOT-connect</strong> ports (absent in <em>all</em> remaining rotations, via bitwise OR). We push those forced ON/OFF constraints to its four neighbors, shrink their domains, and repeat with a work queue until no more deductions exist.</li>
+</ol>
+
+<figure>
+  <img src="./domino-propagation.gif" width="400" alt="Animated domino constraint propagation on a 7x7 Netwalk board locking tiles inward wave by wave from the outer red boundary to 49/49 locked with zero guesses" />
+  <figcaption>Domino propagation sweeping inward on a 7&times;7 board: Wave 0 locks the outer border and adjacent pin rules, then each wave ripples inward until all 49/49 tiles lock with zero guesses.</figcaption>
+</figure>
+
+<p>Only after this preprocessing wave settles do we fall back to plain backtracking on the first remaining unlocked cell, re-running propagation after each guess.</p>
+
+<div class="source-block-meta">constraint_prop.cpp &middot; 42 lines</div>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="c1">// Step 1: Human-style static preprocessing (outer walls + no adjacent pin-pin)</span>
+</span><span class="line"><span class="k">for</span> (<span class="kt">int</span> r <span class="o">=</span> <span class="mi">0</span>; r <span class="o">&lt;</span> h; <span class="o">++</span>r) {
+</span><span class="line">    <span class="k">for</span> (<span class="kt">int</span> c <span class="o">=</span> <span class="mi">0</span>; c <span class="o">&lt;</span> w; <span class="o">++</span>c) {
+</span><span class="line">        <span class="kt">int</span> u <span class="o">=</span> r <span class="o">*</span> w <span class="o">+</span> c;
+</span><span class="line">        <span class="kt">uint8_t</span> s <span class="o">=</span> shape[u], d <span class="o">=</span> dom[u];
+</span><span class="line">        <span class="k">if</span> (c <span class="o">==</span> w <span class="o">-</span> <span class="mi">1</span>) d <span class="o">&amp;=</span> tbl.filter_off[s][<span class="mi">0</span>];  <span class="c1">// block Right wall</span>
+</span><span class="line">        <span class="k">if</span> (r <span class="o">==</span> <span class="mi">0</span>)     d <span class="o">&amp;=</span> tbl.filter_off[s][<span class="mi">1</span>];  <span class="c1">// block Top wall</span>
+</span><span class="line">        <span class="k">if</span> (c <span class="o">==</span> <span class="mi">0</span>)     d <span class="o">&amp;=</span> tbl.filter_off[s][<span class="mi">2</span>];  <span class="c1">// block Left wall</span>
+</span><span class="line">        <span class="k">if</span> (r <span class="o">==</span> h <span class="o">-</span> <span class="mi">1</span>) d <span class="o">&amp;=</span> tbl.filter_off[s][<span class="mi">3</span>];  <span class="c1">// block Bottom wall</span>
+</span><span class="line">        <span class="k">if</span> (n <span class="o">&gt;</span> <span class="mi">2</span> <span class="o">&amp;&amp;</span> s <span class="o">==</span> <span class="mi">1</span>) {                      <span class="c1">// forbid pin-pin pair</span>
+</span><span class="line">            <span class="k">for</span> (<span class="kt">int</span> dir <span class="o">=</span> <span class="mi">0</span>; dir <span class="o">&lt;</span> <span class="mi">4</span>; <span class="o">++</span>dir) {
+</span><span class="line">                <span class="kt">int</span> nr <span class="o">=</span> r <span class="o">+</span> DR[dir], nc <span class="o">=</span> c <span class="o">+</span> DC[dir];
+</span><span class="line">                <span class="k">if</span> (nr <span class="o">&gt;=</span> <span class="mi">0</span> <span class="o">&amp;&amp;</span> nr <span class="o">&lt;</span> h <span class="o">&amp;&amp;</span> nc <span class="o">&gt;=</span> <span class="mi">0</span> <span class="o">&amp;&amp;</span> nc <span class="o">&lt;</span> w <span class="o">&amp;&amp;</span> shape[nr <span class="o">*</span> w <span class="o">+</span> nc] <span class="o">==</span> <span class="mi">1</span>)
+</span><span class="line">                    d <span class="o">&amp;=</span> tbl.filter_off[s][dir];
+</span><span class="line">            }
+</span><span class="line">        }
+</span><span class="line">        dom[u] <span class="o">=</span> d;
+</span><span class="line">        <span class="k">if</span> (tbl.popcnt4[d] <span class="o">==</span> <span class="mi">1</span> <span class="o">||</span> tbl.must_tbl[s][d] <span class="o">!=</span> <span class="mi">0</span> <span class="o">||</span> tbl.can_tbl[s][d] <span class="o">!=</span> <span class="mh">0x0F</span>)
+</span><span class="line">            q.<span class="nf">push_back</span>(u);
+</span><span class="line">    }
+</span><span class="line">}
+</span><span class="line">
+</span><span class="line"><span class="c1">// Step 2: Domino propagation until fixed point</span>
+</span><span class="line"><span class="k">while</span> (<span class="o">!</span>q.<span class="nf">empty</span>()) {
+</span><span class="line">    <span class="kt">int</span> u <span class="o">=</span> q.<span class="nf">back</span>(); q.<span class="nf">pop_back</span>(); in_q[u] <span class="o">=</span> <span class="mi">0</span>;
+</span><span class="line">    <span class="kt">uint8_t</span> must <span class="o">=</span> tbl.must_tbl[shape[u]][dom[u]];
+</span><span class="line">    <span class="kt">uint8_t</span> can  <span class="o">=</span> tbl.can_tbl[shape[u]][dom[u]];
+</span><span class="line">    <span class="kt">int</span> r <span class="o">=</span> u <span class="o">/</span> w, c <span class="o">=</span> u <span class="o">%</span> w;
+</span><span class="line">
+</span><span class="line">    <span class="k">for</span> (<span class="kt">int</span> dir <span class="o">=</span> <span class="mi">0</span>; dir <span class="o">&lt;</span> <span class="mi">4</span>; <span class="o">++</span>dir) {
+</span><span class="line">        <span class="kt">int</span> nr <span class="o">=</span> r <span class="o">+</span> DR[dir], nc <span class="o">=</span> c <span class="o">+</span> DC[dir];
+</span><span class="line">        <span class="k">if</span> (nr <span class="o">&lt;</span> <span class="mi">0</span> <span class="o">||</span> nr <span class="o">&gt;=</span> h <span class="o">||</span> nc <span class="o">&lt;</span> <span class="mi">0</span> <span class="o">||</span> nc <span class="o">&gt;=</span> w) <span class="k">continue</span>;
+</span><span class="line">        <span class="kt">int</span> v <span class="o">=</span> nr <span class="o">*</span> w <span class="o">+</span> nc, opp <span class="o">=</span> (dir <span class="o">+</span> <span class="mi">2</span>) <span class="o">&amp;</span> <span class="mi">3</span>;
+</span><span class="line">        <span class="kt">uint8_t</span> nv <span class="o">=</span> dom[v];
+</span><span class="line">        <span class="k">if</span> (must <span class="o">&amp;</span> DIR_BIT[dir])       nv <span class="o">&amp;=</span> tbl.filter_on[shape[v]][opp];
+</span><span class="line">        <span class="k">else</span> <span class="k">if</span> (<span class="o">!</span>(can <span class="o">&amp;</span> DIR_BIT[dir])) nv <span class="o">&amp;=</span> tbl.filter_off[shape[v]][opp];
+</span><span class="line">        <span class="k">else</span> <span class="k">continue</span>;
+</span><span class="line">        <span class="k">if</span> (nv <span class="o">==</span> <span class="mi">0</span>) <span class="k">return</span> <span class="kc">false</span>;
+</span><span class="line">        <span class="k">if</span> (nv <span class="o">!=</span> dom[v]) { dom[v] <span class="o">=</span> nv; <span class="k">if</span> (<span class="o">!</span>in_q[v]) { in_q[v] <span class="o">=</span> <span class="mi">1</span>; q.<span class="nf">push_back</span>(v); } }
+</span><span class="line">    }
+</span><span class="line">}
+</span></code></pre></div>
+
+<h3>Evaluating Constraint Propagation ($n = 5, 10, 20, 30, 40$)</h3>
+<p>Evaluated on the same <strong>5 unique-solution non-wrapping puzzles per size</strong> (capped at 30 s per puzzle, still using plain first-unlocked-cell fallback with no branching heuristics):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Board Size</th>
+      <th>Cells ($N$)</th>
+      <th>Locked Before Search</th>
+      <th>Average Time</th>
+      <th>Avg. Search States</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>5&times;5</code></strong></td>
+      <td>25</td>
+      <td><strong>100.0%</strong></td>
+      <td>0.005 ms</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td><strong><code>10&times;10</code></strong></td>
+      <td>100</td>
+      <td><strong>96.0%</strong></td>
+      <td>0.013 ms</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <td><strong><code>20&times;20</code></strong></td>
+      <td>400</td>
+      <td><strong>98.8%</strong></td>
+      <td>0.036 ms</td>
+      <td>3</td>
+    </tr>
+    <tr>
+      <td><strong><code>30&times;30</code></strong></td>
+      <td>900</td>
+      <td><strong>83.3%</strong></td>
+      <td>0.348 ms</td>
+      <td>112</td>
+    </tr>
+    <tr>
+      <td><strong><code>40&times;40</code></strong></td>
+      <td>1,600</td>
+      <td><strong>94.2%</strong></td>
+      <td><strong>1,788.258 ms</strong></td>
+      <td><strong>193,388</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="problem-loops-and-islands">Problem 1: Global Loops &amp; Dead Islands</h2>
+<p>Look at the <code>40&times;40</code> row above: even with <strong>94.2% of tiles locked up front</strong> (leaving only ~93 unlocked tiles), Attempt 2 averaged <strong>193,388 search states</strong>&mdash;driven by one board that burned through 966k recursive states in 8.94 seconds.</p>
+<p>Why? Because local domino propagation only checks immediate neighbors. It has no idea whether two open ports already connect through a distant path (forming a <strong>red loop</strong>) or whether locking a small group of tiles seals them off from the rest of the board (forming a <strong>dead island</strong>). If an early guess near the top of the grid accidentally creates a loop or island, Attempt 2 keeps guessing through every combination of the remaining unlocked tiles below it, only discovering the mistake at the very bottom when all 1,600 tiles are filled.</p>
+
+<figure>
+  <svg viewBox="0 0 640 222" width="640" height="222" role="img" aria-label="Visualizing how DSU catches a red loop when merging two tiles already in Group A, and catches a dead island when 4 locked tiles on a 5x5 board reach 0 live ends" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .d-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .d-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #6c6c6c; text-anchor: middle; }
+      .d-lock { fill: #c8f5cc; stroke: #9a9a9a; stroke-width: 1; }
+      .d-open { fill: #fef08a; stroke: #9a9a9a; stroke-width: 1.2; }
+      .d-idle { fill: #f0f0f0; stroke: #b0b0b0; stroke-width: 1; }
+      .d-wout { stroke: #000000; stroke-width: 7; stroke-linecap: butt; }
+      .d-wcyan { stroke: #00ffff; stroke-width: 4.5; stroke-linecap: butt; }
+      .d-wred { stroke: #ff3030; stroke-width: 4.5; stroke-linecap: butt; }
+      .d-badge-bg { fill: #ffffff; stroke: #1e1e1e; stroke-width: 1.1; }
+      .d-badge-txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .d-err-bg { fill: #fef2f2; stroke: #d80000; stroke-width: 1.2; }
+      .d-err-txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 700; fill: #b91c1c; text-anchor: middle; }
+    </style>
+
+    <!-- Left Panel: Catching a Loop -->
+    <g transform="translate(88, 32)">
+      <text class="d-title" x="66" y="-12">Catching a Red Loop</text>
+      <rect class="d-lock" x="0" y="0" width="44" height="44" />
+      <rect class="d-lock" x="44" y="0" width="44" height="44" />
+      <rect class="d-idle" x="88" y="0" width="44" height="44" />
+      <rect class="d-lock" x="0" y="44" width="44" height="44" />
+      <rect class="d-open" x="44" y="44" width="44" height="44" />
+      <rect class="d-idle" x="88" y="44" width="44" height="44" />
+      <rect class="d-idle" x="0" y="88" width="44" height="44" />
+      <rect class="d-idle" x="44" y="88" width="44" height="44" />
+      <rect class="d-idle" x="88" y="88" width="44" height="44" />
+
+      <line class="d-wout" x1="22" y1="18.5" x2="22" y2="69.5" />
+      <line class="d-wout" x1="18.5" y1="22" x2="69.5" y2="22" />
+      <line class="d-wout" x1="66" y1="18.5" x2="66" y2="44" />
+      <line class="d-wout" x1="18.5" y1="66" x2="44" y2="66" />
+
+      <line class="d-wcyan" x1="22" y1="19.75" x2="22" y2="68.25" />
+      <line class="d-wcyan" x1="19.75" y1="22" x2="68.25" y2="22" />
+      <line class="d-wcyan" x1="66" y1="19.75" x2="66" y2="44" />
+      <line class="d-wcyan" x1="19.75" y1="66" x2="44" y2="66" />
+
+      <line class="d-wout" x1="44" y1="66" x2="69.5" y2="66" />
+      <line class="d-wout" x1="66" y1="44" x2="66" y2="69.5" />
+      <line class="d-wred" x1="44" y1="66" x2="68.25" y2="66" />
+      <line class="d-wred" x1="66" y1="44" x2="66" y2="68.25" />
+
+      <rect class="d-badge-bg" x="56" y="4" width="20" height="15" rx="3" />
+      <text class="d-badge-txt" x="66" y="15">A</text>
+      <rect class="d-badge-bg" x="4" y="58" width="20" height="15" rx="3" />
+      <text class="d-badge-txt" x="14" y="69">A</text>
+
+      <rect class="d-err-bg" x="48" y="96" width="76" height="24" rx="4" />
+      <text class="d-err-txt" x="86" y="112">A + A &rarr; Loop!</text>
+
+      <text class="d-sub" x="66" y="154">Both neighbors are in Group A</text>
+      <text class="d-sub" x="66" y="170">closing the edge creates a loop</text>
+    </g>
+
+    <!-- Right Panel: Catching a Dead Island on 5x5 -->
+    <g transform="translate(420, 32)">
+      <text class="d-title" x="65" y="-12">Catching a Dead Island (5&times;5)</text>
+      <rect class="d-lock" x="0" y="0" width="26" height="26" />
+      <rect class="d-lock" x="26" y="0" width="26" height="26" />
+      <rect class="d-idle" x="52" y="0" width="26" height="26" />
+      <rect class="d-idle" x="78" y="0" width="26" height="26" />
+      <rect class="d-idle" x="104" y="0" width="26" height="26" />
+      <rect class="d-lock" x="0" y="26" width="26" height="26" />
+      <rect class="d-lock" x="26" y="26" width="26" height="26" />
+      <rect class="d-idle" x="52" y="26" width="26" height="26" />
+      <rect class="d-idle" x="78" y="26" width="26" height="26" />
+      <rect class="d-idle" x="104" y="26" width="26" height="26" />
+      <rect class="d-idle" x="0" y="52" width="26" height="26" />
+      <rect class="d-idle" x="26" y="52" width="26" height="26" />
+      <rect class="d-idle" x="52" y="52" width="26" height="26" />
+      <rect class="d-idle" x="78" y="52" width="26" height="26" />
+      <rect class="d-idle" x="104" y="52" width="26" height="26" />
+      <rect class="d-idle" x="0" y="78" width="26" height="26" />
+      <rect class="d-idle" x="26" y="78" width="26" height="26" />
+      <rect class="d-idle" x="52" y="78" width="26" height="26" />
+      <rect class="d-idle" x="78" y="78" width="26" height="26" />
+      <rect class="d-idle" x="104" y="78" width="26" height="26" />
+      <rect class="d-idle" x="0" y="104" width="26" height="26" />
+      <rect class="d-idle" x="26" y="104" width="26" height="26" />
+      <rect class="d-idle" x="52" y="104" width="26" height="26" />
+      <rect class="d-idle" x="78" y="104" width="26" height="26" />
+      <rect class="d-idle" x="104" y="104" width="26" height="26" />
+
+      <line x1="13" y1="13" x2="39" y2="13" stroke="#000000" stroke-width="5.5" />
+      <line x1="13" y1="10.25" x2="13" y2="41.75" stroke="#000000" stroke-width="5.5" />
+      <line x1="10.25" y1="39" x2="39" y2="39" stroke="#000000" stroke-width="5.5" />
+
+      <line x1="13" y1="13" x2="39" y2="13" stroke="#00ffff" stroke-width="3.5" />
+      <line x1="13" y1="11.25" x2="13" y2="40.75" stroke="#00ffff" stroke-width="3.5" />
+      <line x1="11.25" y1="39" x2="39" y2="39" stroke="#00ffff" stroke-width="3.5" />
+
+      <rect x="33" y="7" width="12" height="12" fill="#00ffff" stroke="#000000" stroke-width="1" />
+      <rect x="33" y="33" width="12" height="12" fill="#00ffff" stroke="#000000" stroke-width="1" />
+
+      <rect x="1" y="1" width="50" height="50" fill="none" stroke="#d80000" stroke-width="2" stroke-dasharray="4 2" />
+
+      <rect x="-2" y="-2" width="134" height="134" fill="none" stroke="#000000" stroke-width="4" />
+      <rect x="-1.5" y="-1.5" width="133" height="133" fill="none" stroke="#d80000" stroke-width="2.2" />
+
+      <line x1="51" y1="51" x2="62" y2="68" stroke="#d80000" stroke-width="1.5" />
+      <rect class="d-err-bg" x="34" y="68" width="90" height="36" rx="4" />
+      <text class="d-err-txt" x="79" y="82">0 live ends</text>
+      <text class="d-err-txt" x="79" y="96">4 &lt; 25 &rarr; Island!</text>
+
+      <text class="d-sub" x="65" y="154">4 locked tiles, 0 live ends left</text>
+      <text class="d-sub" x="65" y="170">cut off from the other 21 tiles</text>
+    </g>
+  </svg>
+  <figcaption>Left: merging two tiles already in Group A immediately catches a red loop. Right: 4 locked tiles with zero live ends on a 5&times;5 board are immediately caught as a sealed dead island.</figcaption>
+</figure>
+
+<h3>Solution: Track Global Connectivity (DSU) &amp; Prune Bad Rotations</h3>
+<p>Instead of waiting until the end of the search, we continuously track connected groups with a Disjoint-Set Union (DSU) as edges lock:</p>
+<ul>
+<li><strong>Step 1 &mdash; Start every tile in its own group:</strong> Initially no tiles are locked, so each tile begins as a group of <strong>size 1</strong> with <strong>1 live end</strong> (an unlocked tile that can still reach out and connect to other groups).</li>
+<li><strong>Step 2 &mdash; Merge groups when an edge locks (catch loops):</strong> Whenever two neighboring tiles are forced to connect, merge their groups. If both tiles already belong to the <em>same</em> group, another path already links them elsewhere on the board&mdash;adding this edge closes a <strong>red loop</strong>, so reject the branch immediately. Otherwise, add their sizes and live ends together.</li>
+<li><strong>Step 3 &mdash; Subtract a live end when a tile locks:</strong> Once a tile locks into a single orientation, its ports are fixed forever. Subtract <strong>1 live end</strong> from its group.</li>
+<li><strong>Step 4 &mdash; Flag sealed groups (catch dead islands):</strong> After a propagation wave finishes, if any group has <strong>0 live ends</strong> while containing <strong>fewer tiles than the full board</strong>, it can never reach the rest of the grid and is immediately caught as a <strong>dead island</strong>.</li>
+</ul>
+
+<p>Once basic domino propagation settles, we also run a targeted <strong>Pin-Aware Dead-Island Pruning</strong> pass over the surviving unlocked tiles:</p>
+<ul>
+<li><strong>Step 1 &mdash; Test each candidate rotation:</strong> For each unlocked tile, check what would happen to its neighboring groups if that rotation were chosen.</li>
+<li><strong>Step 2 &mdash; Reject immediate loops and dead islands:</strong> Discard any rotation that connects two ports into the same group (closing a loop) or leaves the merged group with <strong>0 live ends</strong> while smaller than the full board&mdash;including counting any unlocked 1-way pin it plugs into, since connecting to a 1-way pin locks it immediately and uses up one more live end.</li>
+<li><strong>Step 3 &mdash; Re-propagate:</strong> Whenever one or more bad rotations are pruned, run domino propagation again to lock any newly forced neighbors.</li>
+</ul>
+
+<h4>Benchmark Comparison (Same 5 Puzzles per Size)</h4>
+<p>Adding only DSU tracking and Pin-Aware Pruning (still using plain first-unlocked-cell fallback, with no pocket decomposition or MRV yet) on the exact same puzzles from Attempt 2:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Board Size</th>
+      <th>Attempt 2 Locked</th>
+      <th>Solution 1 Locked</th>
+      <th>Attempt 2 Time</th>
+      <th>Solution 1 Time</th>
+      <th>Attempt 2 States</th>
+      <th>Solution 1 States</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>5&times;5</code></strong></td>
+      <td>100.0%</td>
+      <td><strong>100.0%</strong></td>
+      <td>0.005 ms</td>
+      <td><strong>0.003 ms</strong></td>
+      <td>1</td>
+      <td><strong>1</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>10&times;10</code></strong></td>
+      <td>96.0%</td>
+      <td><strong>100.0%</strong></td>
+      <td>0.013 ms</td>
+      <td>0.016 ms</td>
+      <td>2</td>
+      <td><strong>1</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>20&times;20</code></strong></td>
+      <td>98.8%</td>
+      <td><strong>100.0%</strong></td>
+      <td>0.036 ms</td>
+      <td>0.047 ms</td>
+      <td>3</td>
+      <td><strong>1</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>30&times;30</code></strong></td>
+      <td>83.3%</td>
+      <td><strong>98.3%</strong></td>
+      <td>0.348 ms</td>
+      <td><strong>0.118 ms</strong></td>
+      <td>112</td>
+      <td><strong>2</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>40&times;40</code></strong></td>
+      <td>94.2%</td>
+      <td><strong>99.7%</strong></td>
+      <td>1,788.258 ms</td>
+      <td><strong>0.183 ms</strong></td>
+      <td>193,388</td>
+      <td><strong>1</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="problem-isolated-pockets">Problem 2: Isolated Unlocked Pockets</h2>
+<p>Even with instant DSU loop detection and Pin-Aware Pruning, small interior clusters still survive unlocked. Inspecting real boards after Solution 1 reveals two distinct reasons why single-tile rules stall:</p>
+<ul>
+<li><strong>Symmetric alternating pockets (multi-solution boards):</strong> The most common pattern on random grids is a $2 \times 2$ checkerboard of two 1-way pins and two T-junctions whose outward ports are already locked (and its larger even-length ring generalizations of 6 or 8 tiles). As shown below, pairing the internal edges horizontally (<strong>Option A</strong>) or vertically (<strong>Option B</strong>) is 100% loop-free, island-free, and externally identical&mdash;so no single-tile rule can ever eliminate either rotation.</li>
+<li><strong>Multi-step coupled pockets (even on strictly unique boards):</strong> By default, MobaXterm&rsquo;s generator (<em>Ensure unique solution</em>) eliminates symmetric multi-solution traps so every preset board has only one valid answer. Even then, an interior cluster of 10&ndash;20 tiles can survive 1-step DSU and Pin pruning because every individual rotation looks locally valid one step ahead; a contradiction only surfaces after chaining 3&ndash;4 linked tiles together.</li>
+</ul>
+
+<figure>
+  <svg viewBox="0 0 640 202" width="640" height="202" role="img" aria-label="A 2x2 Pin-T checkerboard pocket showing Option A horizontal pairing and Option B vertical pairing, both loop-free and externally identical" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .k-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .k-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #6c6c6c; text-anchor: middle; }
+      .k-lock { fill: #c8f5cc; stroke: #9a9a9a; stroke-width: 1.2; }
+      .k-open { fill: #fef08a; stroke: #9a9a9a; stroke-width: 1.2; }
+      .k-wout { stroke: #000000; stroke-width: 7; stroke-linecap: butt; }
+      .k-wcyan { stroke: #00ffff; stroke-width: 4.5; stroke-linecap: butt; }
+      .k-dash { stroke: #6b7280; stroke-width: 3; stroke-dasharray: 4 3; stroke-linecap: butt; }
+      .k-sep { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; fill: #6c6c6c; text-anchor: middle; }
+    </style>
+
+    <!-- Panel 1: Unresolved 2x2 Pin-T Pocket -->
+    <g transform="translate(68, 50)">
+      <text class="k-title" x="44" y="-26">2&times;2 Pin&ndash;T Pocket</text>
+      <!-- 2x2 cells (44px each = 88x88) -->
+      <rect class="k-open" x="0" y="0" width="44" height="44" />
+      <rect class="k-open" x="44" y="0" width="44" height="44" />
+      <rect class="k-open" x="0" y="44" width="44" height="44" />
+      <rect class="k-open" x="44" y="44" width="44" height="44" />
+
+      <!-- Locked external stubs on Top-Right T (U, R) and Bottom-Left T (L, D) -->
+      <line class="k-wout" x1="66" y1="-14" x2="66" y2="25.5" />
+      <line class="k-wout" x1="62.5" y1="22" x2="102" y2="22" />
+      <line class="k-wcyan" x1="66" y1="-14" x2="66" y2="24.25" />
+      <line class="k-wcyan" x1="63.75" y1="22" x2="102" y2="22" />
+
+      <line class="k-wout" x1="-14" y1="66" x2="25.5" y2="66" />
+      <line class="k-wout" x1="22" y1="62.5" x2="22" y2="102" />
+      <line class="k-wcyan" x1="-14" y1="66" x2="24.25" y2="66" />
+      <line class="k-wcyan" x1="22" y1="63.75" x2="22" y2="102" />
+
+      <!-- Dashed ambiguous internal edges -->
+      <line class="k-dash" x1="22" y1="22" x2="66" y2="22" />
+      <line class="k-dash" x1="22" y1="66" x2="66" y2="66" />
+      <line class="k-dash" x1="22" y1="22" x2="22" y2="66" />
+      <line class="k-dash" x1="66" y1="22" x2="66" y2="66" />
+
+      <!-- Two diagonal Pins (blue = undecided) -->
+      <rect x="12" y="12" width="20" height="20" fill="#2563eb" stroke="#000000" stroke-width="1.3" />
+      <rect x="56" y="56" width="20" height="20" fill="#2563eb" stroke="#000000" stroke-width="1.3" />
+
+      <text class="k-sub" x="44" y="124">Each tile has 2 choices</text>
+      <text class="k-sub" x="44" y="139">single-tile rules stall</text>
+    </g>
+
+    <!-- Arrow 1 -> 2 -->
+    <g transform="translate(192, 94)">
+      <line x1="0" y1="0" x2="44" y2="0" stroke="#1e1e1e" stroke-width="1.8" />
+      <polygon points="44,-4.5 53,0 44,4.5" fill="#1e1e1e" />
+    </g>
+
+    <!-- Panel 2: Option A (Horizontal Pairing) -->
+    <g transform="translate(276, 50)">
+      <text class="k-title" x="44" y="-26">Option A: Horizontal</text>
+      <rect class="k-lock" x="0" y="0" width="44" height="44" />
+      <rect class="k-lock" x="44" y="0" width="44" height="44" />
+      <rect class="k-lock" x="0" y="44" width="44" height="44" />
+      <rect class="k-lock" x="44" y="44" width="44" height="44" />
+
+      <!-- Top horizontal pair + outward U, R -->
+      <line class="k-wout" x1="22" y1="22" x2="102" y2="22" />
+      <line class="k-wout" x1="66" y1="-14" x2="66" y2="25.5" />
+      <line class="k-wcyan" x1="22" y1="22" x2="102" y2="22" />
+      <line class="k-wcyan" x1="66" y1="-14" x2="66" y2="24.25" />
+
+      <!-- Bottom horizontal pair + outward L, D -->
+      <line class="k-wout" x1="-14" y1="66" x2="66" y2="66" />
+      <line class="k-wout" x1="22" y1="62.5" x2="22" y2="102" />
+      <line class="k-wcyan" x1="-14" y1="66" x2="66" y2="66" />
+      <line class="k-wcyan" x1="22" y1="63.75" x2="22" y2="102" />
+
+      <!-- Powered cyan Pins -->
+      <rect x="12" y="12" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.3" />
+      <rect x="56" y="56" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.3" />
+
+      <text class="k-sub" x="44" y="124">Valid &amp; loop-free</text>
+      <text class="k-sub" x="44" y="139">same external wiring</text>
+    </g>
+
+    <!-- "or" label between Panel 2 and 3 -->
+    <text class="k-sep" x="424" y="98">or</text>
+
+    <!-- Panel 3: Option B (Vertical Pairing) -->
+    <g transform="translate(484, 50)">
+      <text class="k-title" x="44" y="-26">Option B: Vertical</text>
+      <rect class="k-lock" x="0" y="0" width="44" height="44" />
+      <rect class="k-lock" x="44" y="0" width="44" height="44" />
+      <rect class="k-lock" x="0" y="44" width="44" height="44" />
+      <rect class="k-lock" x="44" y="44" width="44" height="44" />
+
+      <!-- Left vertical pair + outward L, D -->
+      <line class="k-wout" x1="22" y1="22" x2="22" y2="102" />
+      <line class="k-wout" x1="-14" y1="66" x2="25.5" y2="66" />
+      <line class="k-wcyan" x1="22" y1="22" x2="22" y2="102" />
+      <line class="k-wcyan" x1="-14" y1="66" x2="24.25" y2="66" />
+
+      <!-- Right vertical pair + outward U, R -->
+      <line class="k-wout" x1="66" y1="-14" x2="66" y2="66" />
+      <line class="k-wout" x1="62.5" y1="22" x2="102" y2="22" />
+      <line class="k-wcyan" x1="66" y1="-14" x2="66" y2="66" />
+      <line class="k-wcyan" x1="63.75" y1="22" x2="102" y2="22" />
+
+      <!-- Powered cyan Pins -->
+      <rect x="12" y="12" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.3" />
+      <rect x="56" y="56" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.3" />
+
+      <text class="k-sub" x="44" y="124">Also valid &amp; loop-free</text>
+      <text class="k-sub" x="44" y="139">externally identical</text>
+    </g>
+  </svg>
+  <figcaption>A real 2&times;2 Pin&ndash;T checkerboard pocket: Option A (horizontal) and Option B (vertical) satisfy every rule and present the exact same connections to the outside world.</figcaption>
+</figure>
+
+<h3>Solution: Independent Pocket Decomposition</h3>
+<p>Notice how MobaXterm judges victory: it never compares your board against a hidden answer key&mdash;<strong>any</strong> valid spanning tree (all tiles powered, no loose ends, no red loops) wins. That means solving each small pocket locally handles <em>both</em> cases in one pass:</p>
+<ul>
+<li><strong>Step 1 &mdash; Split into pockets:</strong> Group the remaining unlocked tiles into spatially separate pockets and sort them from smallest to largest.</li>
+<li><strong>Step 2 &mdash; Solve each pocket locally:</strong> Run a tiny local search strictly inside one pocket at a time without touching the rest of the board.</li>
+<li><strong>Step 3 &mdash; Lock permanently:</strong>
+  <ul>
+    <li>On a <strong>strictly unique board</strong> (MobaXterm&rsquo;s default), local search rules out the multi-step dead ends and leaves <strong>one unique local completion</strong>&mdash;lock it permanently.</li>
+    <li>On a <strong>multi-solution board</strong> (such as a $2 \times 2$ Pin&ndash;T flip), if every valid local completion connects its surrounding groups to the rest of the board in the exact same way, pick one and lock it permanently so global backtracking never multiplies across independent pockets.</li>
+  </ul>
+</li>
+</ul>
+
+<h2 id="complete-search">The Fallback Engine: Complete Search</h2>
+<p>On wrapping boards (where there are no outer red walls to anchor Wave 0) or on rare, densely tangled interiors, a handful of unlocked regions can still depend on each other across distant paths, meaning they cannot be locked independently one pocket at a time. Picking the first unlocked tile top-to-bottom wastes guesses on unconstrained 4-state tiles instead of forcing contradictions early.</p>
+
+<h3>MRV, Conflict Focus &amp; Shaving</h3>
+<p>When coupled unlocked tiles still remain after every earlier reduction, we switch to a complete search engine that guarantees solving any solvable board (or proving none exists):</p>
+<ul>
+<li><strong>Step 1 &mdash; Pick the sharpest tile nearby (Locality MRV):</strong> Stay close to the region just branched on and always pick the unlocked tile with the fewest remaining valid orientations first (breaking ties in favor of 2-state straight pipes, then 1-way pins, which trigger the largest domino waves).</li>
+<li><strong>Step 2 &mdash; Propagate and check connectivity after every guess:</strong> Immediately run domino propagation and DSU loop/dead-island checks so bad guesses fail right away instead of cascading down the board.</li>
+<li><strong>Step 3 &mdash; Restart and shave around conflicts:</strong> If a branch runs into too many backtracks, restart cleanly with adaptive Luby limits, move the tiles involved in recent conflicts to the front, and run a 1-step lookahead (<strong>shaving</strong>) around the conflict hotspot to permanently eliminate infeasible rotations before branching again.</li>
+</ul>
+
+<figure>
+  <img src="./mrv-search.gif" width="410" alt="Animated MRV search on a 5x5 wrapping Netwalk board: MRV picks a k=2 straight pipe, Try #1 hits a DSU red loop and rolls back, Try #2 propagates and solves all 25/25 tiles" />
+  <figcaption>The complete search engine in action on a 5&times;5 wrapping board: MRV picks a 2-state straight pipe, Try #1 immediately triggers a DSU red loop and rolls back, and Try #2 locks all 25/25 tiles in a single wave.</figcaption>
+</figure>
+
+<h4>Why Luby Restarts Matter</h4>
+<p>In backtracking search, one unlucky guess near the top of the tree can trap DFS inside a massive dead subtree&mdash;a classic <em>heavy-tailed</em> slowdown. Instead of giving up never (hanging indefinitely) or using a fixed cutoff (which might be too short to ever finish a genuinely deep board), <strong>Luby restarts</strong> schedule backtrack budgets using the universal sequence $1, 1, 2, 1, 1, 2, 4, 1, 1, 2, 1, 1, 2, 4, 8, \dots$ multiplied by a base unit. The frequent short runs quickly abort bad branches so conflict focus and shaving can reshape the search, while the exponentially growing peaks still guarantee completeness.</p>
+
+<h4>Remaining Unlocked Tiles After Each Stage (10-Board Average)</h4>
+<p>Averaged over <strong>10 standard random boards per size</strong>, shown as <strong>Unwrap / Wrap</strong> percentage of tiles still unlocked after each stage:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Board Size</th>
+      <th>After Static</th>
+      <th>After Domino</th>
+      <th>After DSU &amp; Pin</th>
+      <th>After Pockets (&rarr; MRV)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>10&times;10</code></strong></td>
+      <td><strong>76.9% / 94.6%</strong></td>
+      <td><strong>4.6% / 32.6%</strong></td>
+      <td><strong>0.90% / 5.00%</strong></td>
+      <td>0% / 0%</td>
+    </tr>
+    <tr>
+      <td><strong><code>100&times;100</code></strong></td>
+      <td>96.5% / 98.3%</td>
+      <td>9.24% / 12.15%</td>
+      <td>1.48% / 1.58%</td>
+      <td>0% / 0%</td>
+    </tr>
+    <tr>
+      <td><strong><code>500&times;500</code></strong></td>
+      <td>98.2% / 98.6%</td>
+      <td>7.36% / 7.46%</td>
+      <td>1.53% / 1.56%</td>
+      <td>0% / 0%</td>
+    </tr>
+    <tr>
+      <td><strong><code>1000&times;1000</code></strong></td>
+      <td>98.4% / 98.6%</td>
+      <td>6.97% / 7.03%</td>
+      <td>1.58% / 1.55%</td>
+      <td>0% / 0.0041%<br /><em>(0 / 41 tiles)</em></td>
+    </tr>
+    <tr>
+      <td><strong><code>2000&times;2000</code></strong></td>
+      <td>98.5% / 98.6%</td>
+      <td>7.04% / 6.97%</td>
+      <td>1.56% / 1.57%</td>
+      <td>0.0016% / &lt;0.0001%<br /><em>(64 / 1 tiles)</em></td>
+    </tr>
+    <tr>
+      <td><strong><code>5000&times;5000</code></strong></td>
+      <td>98.6% / 98.6%</td>
+      <td>6.99% / 6.96%</td>
+      <td>1.57% / 1.57%</td>
+      <td>0.0008% / 0.0007%<br /><em>(190 / 178 tiles)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Why large wrapping boards are barely harder than non-wrapping boards:</strong> At small sizes like <code>10&times;10</code>, outer red walls give non-wrapping boards a dramatic head start&mdash;leaving only <code>4.6%</code> unlocked after domino propagation compared to <code>32.6%</code> when wrapping. As the grid grows to <code>500&times;500</code>&ndash;<code>5000&times;5000</code>, however, the perimeter shrinks relative to total area as $4 / L$&mdash;less than <code>0.08%</code> of a <code>5000&times;5000</code> board. On large grids, almost all domino waves are ignited internally by <strong>adjacent 1-way pins</strong>, a rule that holds identically in both modes. By <code>5000&times;5000</code>, Unwrap and Wrap converge to the exact same unlocked percentages at every stage.</p>
+
+<h2 id="final-performance">Final Performance: How Big Can We Solve Within 30 Seconds?</h2>
+<p>With Naive Backtracking timing out past <code>40&times;40</code> under a 30-second cap, how far can the final solver push within the same 30-second budget? Averaged over <strong>10 random boards per size</strong> (capped at 30 s per board, <strong>10/10 solved with 0 timeouts</strong> up to <code>8000&times;8000</code>), shown as <strong>Unwrap / Wrap</strong> with exact phase breakdown:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Board Size</th>
+      <th>Cells ($N$)</th>
+      <th>Avg. Solve Time</th>
+      <th>Prop + DSU</th>
+      <th>Pockets</th>
+      <th>MRV + Extract</th>
+      <th>Avg. MRV Tiles</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>5&times;5</code></strong></td>
+      <td>25</td>
+      <td>4 / 9 &micro;s</td>
+      <td>4 / 6 &micro;s</td>
+      <td>0 / 0 &micro;s</td>
+      <td>0 / 3 &micro;s</td>
+      <td>0 / 5.2</td>
+    </tr>
+    <tr>
+      <td><strong><code>30&times;30</code></strong></td>
+      <td>900</td>
+      <td>107 / 114 &micro;s</td>
+      <td>94 / 101 &micro;s</td>
+      <td>7 / 8 &micro;s</td>
+      <td>6 / 6 &micro;s</td>
+      <td>8.8 / 9.8</td>
+    </tr>
+    <tr>
+      <td><strong><code>100&times;100</code></strong></td>
+      <td>10,000</td>
+      <td>1.09 / 1.17 ms</td>
+      <td>1.02 / 1.07 ms</td>
+      <td>0.05 / 0.07 ms</td>
+      <td>0.02 / 0.02 ms</td>
+      <td>0 / 0</td>
+    </tr>
+    <tr>
+      <td><strong><code>500&times;500</code></strong></td>
+      <td>250,000</td>
+      <td>24.2 / 24.6 ms</td>
+      <td>22.7 / 23.1 ms</td>
+      <td>1.05 / 1.04 ms</td>
+      <td>0.46 / 0.45 ms</td>
+      <td>0 / 0</td>
+    </tr>
+    <tr>
+      <td><strong><code>1000&times;1000</code></strong></td>
+      <td>1,000,000</td>
+      <td>98.5 / 97.7 ms</td>
+      <td>92.7 / 92.0 ms</td>
+      <td>4.00 / 3.97 ms</td>
+      <td>1.81 / 1.81 ms</td>
+      <td>0 / 0</td>
+    </tr>
+    <tr>
+      <td><strong><code>2000&times;2000</code></strong></td>
+      <td>4,000,000</td>
+      <td>0.40 / 0.41 s</td>
+      <td>0.38 / 0.38 s</td>
+      <td>17.8 / 18.5 ms</td>
+      <td>8.8 / 8.2 ms</td>
+      <td>21.5 / 0</td>
+    </tr>
+    <tr>
+      <td><strong><code>5000&times;5000</code></strong></td>
+      <td>25,000,000</td>
+      <td>2.66 / 2.68 s</td>
+      <td>2.47 / 2.48 s</td>
+      <td>124 / 125 ms</td>
+      <td>69 / 81 ms</td>
+      <td>199 / 252</td>
+    </tr>
+    <tr>
+      <td><strong><code>6500&times;6500</code></strong></td>
+      <td>42,250,000</td>
+      <td>4.52 / 4.50 s</td>
+      <td>4.18 / 4.15 s</td>
+      <td>212 / 211 ms</td>
+      <td>134 / 140 ms</td>
+      <td>283 / 376</td>
+    </tr>
+    <tr>
+      <td><strong><code>8000&times;8000</code></strong></td>
+      <td><strong>64,000,000</strong></td>
+      <td><strong>6.83 / 6.84 s</strong></td>
+      <td>6.29 / 6.32 s</td>
+      <td>325 / 315 ms</td>
+      <td>215 / 202 ms</td>
+      <td><strong>681 / 705</strong></td>
+    </tr>
+  </tbody>
+</table>
+      </div>
+
+      <footer class="post-footer">
+        <ul class="post-tags">
+          <li><a href="../../tags/algorithm/">Algorithm</a></li>
+          <li><a href="../../tags/c++/">C++</a></li>
+        </ul>
+      <nav class="paginav" aria-label="Post navigation">
+        <a class="next" href="../llm-attack/"><span class="title">Older &rarr;</span><span class="label">Exploiting Vulnerabilities in Twitch Bots: A Discovery and Technical Analysis</span></a>
+      </nav>
+      </footer>
+
+      <section class="comments-section" aria-label="Comments">
+        <div class="giscus"></div>
+        <script
+          src="https://giscus.app/client.js"
+          data-repo="17wss/17wss.github.io"
+          data-repo-id="R_kgDOMVSClg"
+          data-category="General"
+          data-category-id="DIC_kwDOMVSCls4CkejD"
+          data-mapping="pathname"
+          data-strict="1"
+          data-reactions-enabled="0"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="light"
+          data-lang="en"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async
+        ></script>
+      </section>
+    </article>
+  </main>
+  <footer class="footer">
+    <span>&copy; 2026 Tech101</span> &middot;
+    <a href="https://github.com/17wss" target="_blank" rel="noopener noreferrer">GitHub</a> &middot;
+    <a href="../../post/">Posts</a> &middot;
+    <a href="../../tags/">Tags</a> &middot;
+    <a href="../../index.xml">RSS</a>
+  </footer>
+  <a href="#top" aria-label="Back to top" class="top-link" id="top-link">
+    <svg viewBox="0 0 12 6" aria-hidden="true"><path d="M12 6H0l6-6z" /></svg>
+  </a>
+</body>
+</html>

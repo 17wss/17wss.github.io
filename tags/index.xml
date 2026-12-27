@@ -5,8 +5,15 @@
     <link>https://17wss.github.io/tags/</link>
     <description>Tags on Tech101</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 07 Apr 2025 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 00:00:00 +0000</lastBuildDate>
     <atom:link href="https://17wss.github.io/tags/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Building a Netwalk Solver from Scratch: From MobaXterm to 1000x1000 Grids (Part 1)</title>
+      <link>https://17wss.github.io/post/netwalk-solver/</link>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 +0000</pubDate>
+      <guid>https://17wss.github.io/post/netwalk-solver/</guid>
+      <description>Starting from naive backtracking, adding human-style border constraint propagation, and resolving the remaining unlocked regions with global connectivity and pocket decomposition.</description>
+    </item>
     <item>
       <title>Exploiting Vulnerabilities in Twitch Bots: A Discovery and Technical Analysis</title>
       <link>https://17wss.github.io/post/llm-attack/</link>

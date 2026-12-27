@@ -2,15 +2,19 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://17wss.github.io/</loc>
-    <lastmod>2025-04-07T00:00:00+00:00</lastmod>
+    <lastmod>2026-12-27T00:00:00+00:00</lastmod>
   </url>
   <url>
     <loc>https://17wss.github.io/post/</loc>
-    <lastmod>2025-04-07T00:00:00+00:00</lastmod>
+    <lastmod>2026-12-27T00:00:00+00:00</lastmod>
   </url>
   <url>
     <loc>https://17wss.github.io/tags/</loc>
-    <lastmod>2025-04-07T00:00:00+00:00</lastmod>
+    <lastmod>2026-12-27T00:00:00+00:00</lastmod>
+  </url>
+  <url>
+    <loc>https://17wss.github.io/post/netwalk-solver/</loc>
+    <lastmod>2026-12-27T00:00:00+00:00</lastmod>
   </url>
   <url>
     <loc>https://17wss.github.io/post/llm-attack/</loc>
@@ -45,6 +49,10 @@
     <lastmod>2024-11-25T00:00:00+00:00</lastmod>
   </url>
   <url>
+    <loc>https://17wss.github.io/tags/algorithm/</loc>
+    <lastmod>2026-12-27T00:00:00+00:00</lastmod>
+  </url>
+  <url>
     <loc>https://17wss.github.io/tags/assembler/</loc>
     <lastmod>2024-09-26T00:00:00+00:00</lastmod>
   </url>
@@ -54,7 +62,7 @@
   </url>
   <url>
     <loc>https://17wss.github.io/tags/c++/</loc>
-    <lastmod>2024-09-26T00:00:00+00:00</lastmod>
+    <lastmod>2026-12-27T00:00:00+00:00</lastmod>
   </url>
   <url>
     <loc>https://17wss.github.io/tags/github/</loc>
