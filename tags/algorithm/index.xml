@@ -5,8 +5,15 @@
     <link>https://17wss.github.io/tags/algorithm/</link>
     <description>Posts tagged Algorithm on Tech101</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 27 Dec 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 12:00:00 +0000</lastBuildDate>
     <atom:link href="https://17wss.github.io/tags/algorithm/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Analyzing Netwalk: Theoretical Limits and Unique Puzzle Generation (Part 2)</title>
+      <link>https://17wss.github.io/post/netwalk-analysis/</link>
+      <pubDate>Sun, 27 Dec 2026 12:00:00 +0000</pubDate>
+      <guid>https://17wss.github.io/post/netwalk-analysis/</guid>
+      <description>Worst-case preprocessing bounds (NP-completeness, ETH, Valiant-Vazirani), 2D site percolation, linear-time complexity bounds, and breaking the exponential wall of unique-solution puzzle generation.</description>
+    </item>
     <item>
       <title>Building a Netwalk Solver from Scratch: From MobaXterm to 1000x1000 Grids (Part 1)</title>
       <link>https://17wss.github.io/post/netwalk-solver/</link>

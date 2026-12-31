@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Analyzing Netwalk: Theoretical Limits and Unique Puzzle Generation (Part 2) - Tech101</title>
+  <meta name="description" content="Part 2 of the Netwalk series: worst-case preprocessing bounds (NP-completeness, ETH, Valiant-Vazirani), 2D site percolation, linear-time complexity bounds, and breaking the exponential wall of unique-solution puzzle generation." />
+  <meta name="author" content="17wss" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="../../main.min.css" />
+  <link rel="icon" href="../../favicon.ico" />
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png" />
+  <link rel="canonical" href="https://17wss.github.io/post/netwalk-analysis/" />
+  <link rel="alternate" type="application/rss+xml" href="../../index.xml" title="Tech101" />
+  <meta property="og:url" content="https://17wss.github.io/post/netwalk-analysis/" />
+  <meta property="og:site_name" content="Tech101" />
+  <meta property="og:title" content="Analyzing Netwalk: Theoretical Limits and Unique Puzzle Generation (Part 2) - Tech101" />
+  <meta property="og:description" content="Part 2 of the Netwalk series: worst-case preprocessing bounds (NP-completeness, ETH, Valiant-Vazirani), 2D site percolation, linear-time complexity bounds, and breaking the exponential wall of unique-solution puzzle generation." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Analyzing Netwalk: Theoretical Limits and Unique Puzzle Generation (Part 2) - Tech101" />
+  <meta name="twitter:description" content="Part 2 of the Netwalk series: worst-case preprocessing bounds (NP-completeness, ETH, Valiant-Vazirani), 2D site percolation, linear-time complexity bounds, and breaking the exponential wall of unique-solution puzzle generation." />
+  <meta property="article:published_time" content="2026-12-27T12:00:00+00:00" />
+  <meta property="article:modified_time" content="2026-12-27T12:00:00+00:00" />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    crossorigin="anonymous"
+  />
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  </script>
+  <script defer src="../../site.js"></script>
+</head>
+<body>
+  <header class="header" id="top">
+    <nav class="nav" aria-label="Primary">
+      <div class="logo">
+        <a href="../../">Tech101</a>
+      </div>
+      <ul id="menu">
+        <li><a href="../../post/"><span class="active">Posts</span></a></li>
+        <li><a href="../../tags/"><span>Tags</span></a></li>
+        <li><a href="../../random_post/"><span>Random</span></a></li>
+        <li><a href="../../index.xml"><span>RSS</span></a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="main">
+    <article class="post-single source-page">
+      <header class="post-header">
+        <div class="source-back-row">
+          <a class="source-back-link" href="../">&larr; Back to posts</a>
+          <div class="source-actions">
+            <button type="button" class="source-download-btn" data-copy-link>Copy link</button>
+            <a class="source-download-btn" href="../../random_post/">Random post</a>
+          </div>
+        </div>
+        <h1 class="post-title">Analyzing Netwalk: Theoretical Limits and Unique Puzzle Generation (Part&nbsp;2)</h1>
+        <div class="post-description">Worst-case preprocessing bounds (NP-completeness, ETH, Valiant&ndash;Vazirani), 2D site percolation, linear-time complexity bounds, and breaking the exponential wall of unique-solution puzzle generation.</div>
+        <div class="post-meta">
+          <time datetime="2026-12-27">Dec 27, 2026</time>
+          <span>&middot;</span>
+          <span>10 min read</span><span>&middot;</span><a class="post-source-link" href="../../tags/algorithm/">#Algorithm</a><span>&middot;</span><a class="post-source-link" href="../../tags/c++/">#C++</a>
+        </div>
+      </header>
+      <nav class="source-toc" aria-label="Table of contents">
+        <div class="source-toc-header">
+          <span>Sections</span>
+          <span class="source-toc-meta">4 entries</span>
+        </div>
+        <ul>
+          <li><a href="#np-completeness"><code>Why Netwalk Is NP-Complete</code></a><span class="source-toc-meta">3 diagrams &middot; 1 table</span></li>
+          <li><a href="#preprocessing-bounds"><code>Theoretical Limits of Preprocessing</code></a><span class="source-toc-meta">1 diagram &middot; 1 table</span></li>
+          <li><a href="#unique-generation"><code>Breaking the Exponential Wall: Unique Puzzle Generation</code></a><span class="source-toc-meta">1 diagram &middot; 2 tables</span></li>
+          <li><a href="#takeaways"><code>Takeaways</code></a><span class="source-toc-meta">summary</span></li>
+        </ul>
+      </nav>
+      <div class="post-content">
+<p>In <a href="../netwalk-solver/">Part 1: Building a Netwalk Solver from Scratch</a>, we built a multi-stage C++14 solver that clears standard <code>1000&times;1000</code> grids in ~98 ms (scaling to <code>8000&times;8000</code> in ~6.8 s), yet takes 15&times;&ndash;29&times; longer (<code>1.46&ndash;2.82 s</code>) on low-straight <code>Mixed 50/50</code> grids of the exact same size. That contrast raises three deeper questions:</p>
+<ol>
+<li><strong>Why is Netwalk fundamentally NP-complete</strong> when finding a normal spanning tree on a grid takes only $O(N)$ time?</li>
+<li><strong>How far can preprocessing go in theory&mdash;and why do different problem sets behave so differently in practice?</strong></li>
+<li><strong>How do you actually generate huge, mathematically proven unique-solution puzzles</strong> once naive rejection sampling collapses past <code>60&times;60</code>?</li>
+</ol>
+
+<h2 id="np-completeness">Why Netwalk Is NP-Complete</h2>
+<p>At first glance, Netwalk looks close to finding a spanning tree of a grid graph&mdash;a classic $O(N)$ problem solved trivially by BFS, DFS, or Kruskal&rsquo;s algorithm. The twist is that every tile has a <strong>fixed pipe shape</strong> and can only be rotated in 90&deg; increments. Fixing each vertex&rsquo;s degree and exact port geometry turns spanning-tree construction into a tightly constrained combinatorial decision problem: <em>does there exist a valid set of tile rotations forming a single loop-free spanning tree with no loose ends?</em></p>
+
+<h3>1. Netwalk Is in NP</h3>
+<p>Given any proposed board of tile rotations as a certificate, verifying validity takes strictly linear $O(N)$ time:</p>
+<ol>
+<li>Check that every tile preserves its original pipe shape (valid 90&deg; rotation).</li>
+<li>Check that every open port meets a matching port on its neighbor (no loose ends or wall leaks) and count the active edges ($E = N - 1$).</li>
+<li>Run a single BFS or DFS from the central server to confirm all $N$ tiles are reached (connected and acyclic).</li>
+</ol>
+
+<h3>2. Why Netwalk Is NP-Hard: Reduction from Planar 3-SAT</h3>
+<p>To prove a puzzle is <strong>NP-hard</strong>, we take a problem already known to be NP-complete and show how to translate any instance of it into a Netwalk board in polynomial time, so that solving the board solves the original problem. For 2D grid puzzles like Netwalk, the standard starting point is <strong>Planar 3-SAT</strong>:</p>
+<ul>
+<li><strong>What is Planar 3-SAT?</strong> Classic <strong>3-SAT</strong> asks whether there is a <code>TRUE</code>/<code>FALSE</code> assignment to Boolean variables $x_1, x_2, \dots$ that satisfies every 3-literal clause, such as $(x_1 \lor \neg x_2 \lor x_3)$. <strong>Planar 3-SAT</strong> adds a geometric restriction: if you draw each variable and clause as a vertex and connect variables to the clauses they appear in, the resulting graph can be laid out on a flat 2D plane with <strong>zero crossing edges</strong>. Even with this restriction, Planar 3-SAT remains NP-complete (Lichtenstein, 1982).</li>
+</ul>
+
+<figure>
+  <svg viewBox="0 0 640 232" width="640" height="232" role="img" aria-label="Comparison between General 3-SAT with crossing variable-clause edges on the left and Planar 3-SAT laid out on a 2D grid with zero crossing edges on the right" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .s-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .s-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; fill: #64748b; text-anchor: middle; }
+      .s-var-txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 700; fill: #1e3a8a; text-anchor: middle; }
+      .s-cl-txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; fill: #065f46; text-anchor: middle; }
+      .s-cl-bad { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; fill: #991b1b; text-anchor: middle; }
+      .s-edge { stroke: #94a3b8; stroke-width: 1.7; fill: none; }
+      .s-edge-ok { stroke: #0ea5e9; stroke-width: 2; fill: none; stroke-linejoin: round; }
+      .s-spine { stroke: #cbd5e1; stroke-width: 1.4; stroke-dasharray: 4 3; }
+    </style>
+
+    <!-- ================= LEFT PANEL: GENERAL 3-SAT (CROSSINGS) ================= -->
+    <text class="s-title" x="155" y="22">General 3-SAT (Edges Cross)</text>
+
+    <!-- Edges -->
+    <line class="s-edge" x1="78" y1="160" x2="62" y2="62" />
+    <line class="s-edge" x1="78" y1="160" x2="186" y2="62" />
+    <line class="s-edge" x1="78" y1="160" x2="248" y2="62" />
+    <line class="s-edge" x1="155" y1="160" x2="62" y2="62" />
+    <line class="s-edge" x1="155" y1="160" x2="124" y2="62" />
+    <line class="s-edge" x1="155" y1="160" x2="248" y2="62" />
+    <line class="s-edge" x1="232" y1="160" x2="62" y2="62" />
+    <line class="s-edge" x1="232" y1="160" x2="124" y2="62" />
+    <line class="s-edge" x1="232" y1="160" x2="186" y2="62" />
+
+    <!-- Red crossing highlight markers -->
+    <g fill="#fee2e2" stroke="#dc2626" stroke-width="1.3">
+      <circle cx="119.4" cy="122.5" r="4.8" />
+      <circle cx="137.8" cy="105.7" r="4.8" />
+      <circle cx="155.0" cy="90.1"  r="4.8" />
+      <circle cx="155.0" cy="115.6" r="4.8" />
+      <circle cx="172.2" cy="105.7" r="4.8" />
+      <circle cx="190.6" cy="122.5" r="4.8" />
+      <circle cx="199.2" cy="90.1"  r="4.8" />
+    </g>
+
+    <!-- Variable nodes (top) -->
+    <g fill="#dbeafe" stroke="#2563eb" stroke-width="1.5">
+      <circle cx="62"  cy="62" r="14" />
+      <circle cx="124" cy="62" r="14" />
+      <circle cx="186" cy="62" r="14" />
+      <circle cx="248" cy="62" r="14" />
+    </g>
+    <text class="s-var-txt" x="62"  y="66">x&#x2081;</text>
+    <text class="s-var-txt" x="124" y="66">x&#x2082;</text>
+    <text class="s-var-txt" x="186" y="66">x&#x2083;</text>
+    <text class="s-var-txt" x="248" y="66">x&#x2084;</text>
+
+    <!-- Clause boxes (bottom) -->
+    <g fill="#fef2f2" stroke="#dc2626" stroke-width="1.4">
+      <rect x="54"  y="148" width="48" height="24" rx="4" />
+      <rect x="131" y="148" width="48" height="24" rx="4" />
+      <rect x="208" y="148" width="48" height="24" rx="4" />
+    </g>
+    <text class="s-cl-bad" x="78"  y="164">C&#x2081;</text>
+    <text class="s-cl-bad" x="155" y="164">C&#x2082;</text>
+    <text class="s-cl-bad" x="232" y="164">C&#x2083;</text>
+
+    <text class="s-sub" x="155" y="206" fill="#b91c1c">Wires cross in the middle</text>
+    <text class="s-sub" x="155" y="221">cannot embed directly on 2D tiles</text>
+
+    <!-- Center Divider / Arrow -->
+    <g transform="translate(292, 110)">
+      <line x1="0" y1="0" x2="26" y2="0" stroke="#475569" stroke-width="1.8" />
+      <polygon points="26,-4.5 34,0 26,4.5" fill="#475569" />
+    </g>
+
+    <!-- ================= RIGHT PANEL: PLANAR 3-SAT (ZERO CROSSINGS) ================= -->
+    <text class="s-title" x="472" y="22">Planar 3-SAT (Zero Crossings)</text>
+
+    <!-- Variable spine -->
+    <line class="s-spine" x1="366" y1="108" x2="570" y2="108" />
+
+    <!-- Orthogonal non-crossing wires -->
+    <!-- C1 (above, y=52) -> x1(366), x2(434), x3(502) -->
+    <polyline class="s-edge-ok" points="408,52 366,52 366,94" />
+    <line     class="s-edge-ok" x1="434" y1="63" x2="434" y2="94" />
+    <polyline class="s-edge-ok" points="460,52 502,52 502,94" />
+
+    <!-- C2 (below inner, y=148) -> x2(442), x3(502), x4(562) -->
+    <polyline class="s-edge-ok" points="476,148 442,148 442,120" />
+    <line     class="s-edge-ok" x1="502" y1="137" x2="502" y2="122" />
+    <polyline class="s-edge-ok" points="528,148 562,148 562,120" />
+
+    <!-- C3 (below outer arch, y=184) -> x1(366), x2(434), x4(578) -->
+    <polyline class="s-edge-ok" points="408,184 366,184 366,122" />
+    <line     class="s-edge-ok" x1="434" y1="173" x2="434" y2="122" />
+    <polyline class="s-edge-ok" points="460,184 578,184 578,120" />
+
+    <!-- Variable nodes along central spine -->
+    <g fill="#dbeafe" stroke="#2563eb" stroke-width="1.5">
+      <circle cx="366" cy="108" r="14" />
+      <circle cx="434" cy="108" r="14" />
+      <circle cx="502" cy="108" r="14" />
+      <circle cx="570" cy="108" r="14" />
+    </g>
+    <text class="s-var-txt" x="366" y="112">x&#x2081;</text>
+    <text class="s-var-txt" x="434" y="112">x&#x2082;</text>
+    <text class="s-var-txt" x="502" y="112">x&#x2083;</text>
+    <text class="s-var-txt" x="570" y="112">x&#x2084;</text>
+
+    <!-- Clause boxes (above & below spine) -->
+    <g fill="#dcfce7" stroke="#059669" stroke-width="1.4">
+      <rect x="408" y="40"  width="52" height="24" rx="4" />
+      <rect x="476" y="136" width="52" height="24" rx="4" />
+      <rect x="408" y="172" width="52" height="24" rx="4" />
+    </g>
+    <text class="s-cl-txt" x="434" y="56">C&#x2081;</text>
+    <text class="s-cl-txt" x="502" y="152">C&#x2082;</text>
+    <text class="s-cl-txt" x="434" y="188">C&#x2083;</text>
+
+    <text class="s-sub" x="472" y="213" fill="#047857">Variables on a spine, clauses nested above/below</text>
+    <text class="s-sub" x="472" y="227">maps directly onto 2D Netwalk pipe gadgets</text>
+  </svg>
+  <figcaption>General 3-SAT (left) produces unavoidable edge crossings when laid flat, whereas Planar 3-SAT (right) embeds variables along a central spine with clauses routed cleanly above and below&mdash;zero crossings, ready to convert into 2D Netwalk tile gadgets.</figcaption>
+</figure>
+<p>Because a Planar 3-SAT graph embeds directly onto a 2D grid without wire crossings, proving Netwalk is NP-hard (established for <em>Net / FreeNet / Netwalk</em> by Marzio De Biasi, <em>&ldquo;The complexity of the puzzle game Net: rotating wires can drive you crazy,&rdquo;</em> 2012) reduces <strong>Planar 3-SAT $\le_p$ Netwalk</strong> by replacing each component of the formula with rotatable tile <strong>gadgets</strong>:</p>
+<ul>
+<li><strong>Variable gadgets:</strong> Local clusters of elbows, pins, and T-junctions designed to admit exactly two valid internal wiring states&mdash;encoding <code>TRUE</code> vs. <code>FALSE</code>&mdash;which shift which external ports carry connectivity outward.</li>
+<li><strong>Signal wires (corridors):</strong> Chains of 2-state straight pipes and elbows that transmit a variable&rsquo;s binary state across the grid without allowing unauthorized side branches.</li>
+<li><strong>Clause &amp; connectivity gadgets:</strong> Junction regions where three literal wires meet, wired so that all tiles connect to the central server without creating a cycle <strong>if and only if</strong> at least one incoming literal satisfies the clause; if all three literals are false, every local choice either closes a forbidden red loop or strands tiles in a disconnected dead island.</li>
+</ul>
+
+<figure>
+  <svg viewBox="0 0 640 426" width="640" height="426" role="img" aria-label="Concrete 4x10 Netwalk puzzle encoding the planar clause (x1 OR NOT x2): top shows a valid 40-tile cyan spanning tree for x1=TRUE, x2=TRUE; bottom shows the exact same tiles trapping the clause interior in a disconnected dead island for x1=FALSE, x2=TRUE" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .nw-grp { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; text-anchor: middle; }
+      .nw-badge { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; text-anchor: middle; }
+      .bg-rail { fill: #e2e8f0; stroke: #94a3b8; stroke-width: 1; }
+      .bg-var { fill: #dbeafe; stroke: #93c5fd; stroke-width: 1; }
+      .bg-cl { fill: #d1fae5; stroke: #86efac; stroke-width: 1; }
+      .bg-dead { fill: #fee2e2; stroke: #fca5a5; stroke-width: 1; }
+      .bg-stop { fill: #fef3c7; stroke: #fcd34d; stroke-width: 1; }
+      .nw-po { stroke: #000000; stroke-width: 7.5; stroke-linecap: butt; fill: none; }
+      .nw-pi { stroke: #00ffff; stroke-width: 4.5; stroke-linecap: butt; fill: none; }
+      .nw-do { stroke: #334155; stroke-width: 7.5; stroke-linecap: butt; fill: none; }
+      .nw-di { stroke: #94a3b8; stroke-width: 4.5; stroke-linecap: butt; fill: none; }
+      .nw-pin { fill: #00ffff; stroke: #000000; stroke-width: 1.8; }
+      .nw-pin-d { fill: #cbd5e1; stroke: #334155; stroke-width: 1.8; }
+    </style>
+
+    <!-- Subtle vertical zone guide bands linking Panel 1 and Panel 2 for x1, C1, x2 -->
+    <rect x="144" y="218" width="88"  height="22" fill="#dbeafe" opacity="0.55" />
+    <rect x="232" y="218" width="176" height="22" fill="#f1f5f9" opacity="0.55" />
+    <rect x="408" y="218" width="88"  height="22" fill="#dbeafe" opacity="0.55" />
+
+    <!-- ================= TOP REGION LABELS + SPANNING ZONE BRACKETS ================= -->
+    <text class="nw-grp" x="188" y="16" fill="#1d4ed8">Variable x&#x2081;</text>
+    <path d="M145,35 L145,25 L231,25 L231,35" fill="none" stroke="#2563eb" stroke-width="1.8" />
+    <line x1="188" y1="20" x2="188" y2="25" stroke="#2563eb" stroke-width="1.8" />
+
+    <text class="nw-grp" x="320" y="16" fill="#047857">Clause C&#x2081; = (x&#x2081; &#x2228; &#xAC;x&#x2082;)</text>
+    <path d="M235,35 L235,25 L405,25 L405,35" fill="none" stroke="#059669" stroke-width="1.8" />
+    <line x1="320" y1="20" x2="320" y2="25" stroke="#059669" stroke-width="1.8" />
+
+    <text class="nw-grp" x="452" y="16" fill="#1d4ed8">Variable x&#x2082;</text>
+    <path d="M409,35 L409,25 L495,25 L495,35" fill="none" stroke="#2563eb" stroke-width="1.8" />
+    <line x1="452" y1="20" x2="452" y2="25" stroke="#2563eb" stroke-width="1.8" />
+
+    <!-- ================= PANEL 1: SAT (x1=T, x2=T) ================= -->
+    <g>
+      <rect class="bg-rail" x="100" y="42" width="44" height="44" />
+      <rect class="bg-var" x="144" y="42" width="44" height="44" />
+      <rect class="bg-var" x="188" y="42" width="44" height="44" />
+      <rect class="bg-cl" x="232" y="42" width="44" height="44" />
+      <rect class="bg-cl" x="276" y="42" width="44" height="44" />
+      <rect class="bg-cl" x="320" y="42" width="44" height="44" />
+      <rect class="bg-cl" x="364" y="42" width="44" height="44" />
+      <rect class="bg-var" x="408" y="42" width="44" height="44" />
+      <rect class="bg-var" x="452" y="42" width="44" height="44" />
+      <rect class="bg-rail" x="496" y="42" width="44" height="44" />
+      <rect class="bg-rail" x="100" y="86" width="44" height="44" />
+      <rect class="bg-var" x="144" y="86" width="44" height="44" />
+      <rect class="bg-var" x="188" y="86" width="44" height="44" />
+      <rect class="bg-cl" x="232" y="86" width="44" height="44" />
+      <rect class="bg-cl" x="276" y="86" width="44" height="44" />
+      <rect class="bg-cl" x="320" y="86" width="44" height="44" />
+      <rect class="bg-cl" x="364" y="86" width="44" height="44" />
+      <rect class="bg-var" x="408" y="86" width="44" height="44" />
+      <rect class="bg-var" x="452" y="86" width="44" height="44" />
+      <rect class="bg-rail" x="496" y="86" width="44" height="44" />
+      <rect class="bg-rail" x="100" y="130" width="44" height="44" />
+      <rect class="bg-var" x="144" y="130" width="44" height="44" />
+      <rect class="bg-var" x="188" y="130" width="44" height="44" />
+      <rect class="bg-cl" x="232" y="130" width="44" height="44" />
+      <rect class="bg-cl" x="276" y="130" width="44" height="44" />
+      <rect class="bg-cl" x="320" y="130" width="44" height="44" />
+      <rect class="bg-cl" x="364" y="130" width="44" height="44" />
+      <rect class="bg-var" x="408" y="130" width="44" height="44" />
+      <rect class="bg-var" x="452" y="130" width="44" height="44" />
+      <rect class="bg-rail" x="496" y="130" width="44" height="44" />
+      <rect class="bg-rail" x="100" y="174" width="44" height="44" />
+      <rect class="bg-rail" x="144" y="174" width="44" height="44" />
+      <rect class="bg-rail" x="188" y="174" width="44" height="44" />
+      <rect class="bg-rail" x="232" y="174" width="44" height="44" />
+      <rect class="bg-rail" x="276" y="174" width="44" height="44" />
+      <rect class="bg-rail" x="320" y="174" width="44" height="44" />
+      <rect class="bg-rail" x="364" y="174" width="44" height="44" />
+      <rect class="bg-rail" x="408" y="174" width="44" height="44" />
+      <rect class="bg-rail" x="452" y="174" width="44" height="44" />
+      <rect class="bg-rail" x="496" y="174" width="44" height="44" />
+      <path class="nw-po" d="M122,64L122,86 M166,64L166,86 M210,64L232,64 M210,64L210,86 M254,64L254,86 M254,64L232,64 M298,64L320,64 M342,64L342,86 M342,64L320,64 M386,64L408,64 M430,64L430,86 M430,64L408,64 M474,64L474,86 M518,64L518,86 M122,108L122,86 M122,108L144,108 M122,108L122,130 M166,108L166,86 M166,108L188,108 M166,108L144,108 M210,108L210,86 M210,108L210,130 M210,108L188,108 M254,108L254,86 M254,108L276,108 M298,108L320,108 M298,108L298,130 M298,108L276,108 M342,108L342,86 M342,108L364,108 M342,108L320,108 M386,108L386,130 M386,108L364,108 M430,108L430,86 M430,108L452,108 M430,108L430,130 M474,108L474,86 M474,108L496,108 M474,108L452,108 M518,108L518,86 M518,108L518,130 M518,108L496,108 M122,152L122,130 M122,152L122,174 M166,152L188,152 M210,152L210,130 M210,152L188,152 M254,152L276,152 M298,152L298,130 M298,152L276,152 M342,152L364,152 M386,152L386,130 M386,152L364,152 M430,152L430,130 M430,152L452,152 M474,152L452,152 M518,152L518,130 M518,152L518,174 M122,196L122,174 M122,196L144,196 M166,196L188,196 M166,196L144,196 M210,196L232,196 M210,196L188,196 M254,196L276,196 M254,196L232,196 M298,196L320,196 M298,196L276,196 M342,196L364,196 M342,196L320,196 M386,196L408,196 M386,196L364,196 M430,196L452,196 M430,196L408,196 M474,196L496,196 M474,196L452,196 M518,196L518,174 M518,196L496,196" />
+      <rect fill="#000" x="206.25" y="60.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="250.25" y="60.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="338.25" y="60.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="426.25" y="60.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="118.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="162.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="206.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="250.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="294.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="338.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="382.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="426.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="470.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="514.25" y="104.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="118.25" y="148.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="206.25" y="148.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="294.25" y="148.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="382.25" y="148.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="426.25" y="148.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="514.25" y="148.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="118.25" y="192.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="162.25" y="192.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="206.25" y="192.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="250.25" y="192.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="294.25" y="192.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="338.25" y="192.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="382.25" y="192.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="426.25" y="192.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="470.25" y="192.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="514.25" y="192.25" width="7.5" height="7.5" />
+      <path class="nw-pi" d="M122,64L122,86 M166,64L166,86 M210,64L232,64 M210,64L210,86 M254,64L254,86 M254,64L232,64 M298,64L320,64 M342,64L342,86 M342,64L320,64 M386,64L408,64 M430,64L430,86 M430,64L408,64 M474,64L474,86 M518,64L518,86 M122,108L122,86 M122,108L144,108 M122,108L122,130 M166,108L166,86 M166,108L188,108 M166,108L144,108 M210,108L210,86 M210,108L210,130 M210,108L188,108 M254,108L254,86 M254,108L276,108 M298,108L320,108 M298,108L298,130 M298,108L276,108 M342,108L342,86 M342,108L364,108 M342,108L320,108 M386,108L386,130 M386,108L364,108 M430,108L430,86 M430,108L452,108 M430,108L430,130 M474,108L474,86 M474,108L496,108 M474,108L452,108 M518,108L518,86 M518,108L518,130 M518,108L496,108 M122,152L122,130 M122,152L122,174 M166,152L188,152 M210,152L210,130 M210,152L188,152 M254,152L276,152 M298,152L298,130 M298,152L276,152 M342,152L364,152 M386,152L386,130 M386,152L364,152 M430,152L430,130 M430,152L452,152 M474,152L452,152 M518,152L518,130 M518,152L518,174 M122,196L122,174 M122,196L144,196 M166,196L188,196 M166,196L144,196 M210,196L232,196 M210,196L188,196 M254,196L276,196 M254,196L232,196 M298,196L320,196 M298,196L276,196 M342,196L364,196 M342,196L320,196 M386,196L408,196 M386,196L364,196 M430,196L452,196 M430,196L408,196 M474,196L496,196 M474,196L452,196 M518,196L518,174 M518,196L496,196" />
+      <rect fill="#00ffff" x="207.75" y="61.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="251.75" y="61.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="339.75" y="61.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="427.75" y="61.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="119.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="163.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="207.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="251.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="295.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="339.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="383.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="427.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="471.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="515.75" y="105.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="119.75" y="149.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="207.75" y="149.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="295.75" y="149.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="383.75" y="149.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="427.75" y="149.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="515.75" y="149.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="119.75" y="193.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="163.75" y="193.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="207.75" y="193.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="251.75" y="193.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="295.75" y="193.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="339.75" y="193.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="383.75" y="193.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="427.75" y="193.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="471.75" y="193.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="515.75" y="193.75" width="4.5" height="4.5" />
+      <rect class="nw-pin" x="115" y="57" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="159" y="57" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="291" y="57" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="379" y="57" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="467" y="57" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="511" y="57" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="159" y="145" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="247" y="145" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="335" y="145" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="467" y="145" width="14" height="14" rx="2" />
+      <rect x="287" y="185" width="22" height="22" rx="3" fill="#0f172a" stroke="#00ffff" stroke-width="1.6" />
+      <text x="298" y="200" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#00ffff">S</text>
+      <rect x="100" y="42" width="440" height="176" fill="none" stroke="#1e293b" stroke-width="2" />
+      <rect x="145" y="43" width="86" height="130" fill="none" stroke="#2563eb" stroke-width="2.6" rx="2" />
+      <rect x="233.5" y="43.5" width="173" height="129" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="6 3" />
+      <rect x="409" y="43" width="86" height="130" fill="none" stroke="#2563eb" stroke-width="2.6" rx="2" />
+      <rect x="216" y="45.5" width="13" height="13" rx="3" fill="#059669" stroke="#047857" stroke-width="1" />
+      <text x="222.5" y="55.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">T</text>
+      <rect x="216" y="157.5" width="13" height="13" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+      <text x="222.5" y="167.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">F</text>
+      <rect x="411" y="45.5" width="13" height="13" rx="3" fill="#d97706" stroke="#b45309" stroke-width="1" />
+      <text x="417.5" y="55.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">T</text>
+      <rect x="411" y="157.5" width="13" height="13" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+      <text x="417.5" y="167.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">F</text>
+      <circle cx="232" cy="64" r="7" fill="#10b981" stroke="#ffffff" stroke-width="1.5" />
+      <text x="232" y="67.5" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#ffffff">&#x2713;</text>
+    </g>
+    <rect x="6" y="95" width="80" height="26" rx="5" fill="#dcfce7" stroke="#059669" stroke-width="1.3" />
+    <text class="nw-badge" x="46" y="112" fill="#065f46">x&#x2081; = TRUE</text>
+    <line x1="86" y1="108" x2="94" y2="108" stroke="#059669" stroke-width="1.6" />
+    <polygon points="94,104.5 99,108 94,111.5" fill="#059669" />
+
+    <rect x="554" y="95" width="80" height="26" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.3" />
+    <text class="nw-badge" x="594" y="112" fill="#92400e">x&#x2082; = TRUE</text>
+    <line x1="554" y1="108" x2="546" y2="108" stroke="#d97706" stroke-width="1.6" />
+    <polygon points="546,104.5 541,108 546,111.5" fill="#d97706" />
+
+    <!-- ================= PANEL 2: UNSAT (x1=F, x2=T) ================= -->
+    <g>
+      <rect class="bg-rail" x="100" y="240" width="44" height="44" />
+      <rect class="bg-var" x="144" y="240" width="44" height="44" />
+      <rect class="bg-var" x="188" y="240" width="44" height="44" />
+      <rect class="bg-dead" x="232" y="240" width="44" height="44" />
+      <rect class="bg-dead" x="276" y="240" width="44" height="44" />
+      <rect class="bg-dead" x="320" y="240" width="44" height="44" />
+      <rect class="bg-stop" x="364" y="240" width="44" height="44" />
+      <rect class="bg-var" x="408" y="240" width="44" height="44" />
+      <rect class="bg-var" x="452" y="240" width="44" height="44" />
+      <rect class="bg-rail" x="496" y="240" width="44" height="44" />
+      <rect class="bg-rail" x="100" y="284" width="44" height="44" />
+      <rect class="bg-var" x="144" y="284" width="44" height="44" />
+      <rect class="bg-var" x="188" y="284" width="44" height="44" />
+      <rect class="bg-dead" x="232" y="284" width="44" height="44" />
+      <rect class="bg-dead" x="276" y="284" width="44" height="44" />
+      <rect class="bg-dead" x="320" y="284" width="44" height="44" />
+      <rect class="bg-dead" x="364" y="284" width="44" height="44" />
+      <rect class="bg-var" x="408" y="284" width="44" height="44" />
+      <rect class="bg-var" x="452" y="284" width="44" height="44" />
+      <rect class="bg-rail" x="496" y="284" width="44" height="44" />
+      <rect class="bg-rail" x="100" y="328" width="44" height="44" />
+      <rect class="bg-var" x="144" y="328" width="44" height="44" />
+      <rect class="bg-var" x="188" y="328" width="44" height="44" />
+      <rect class="bg-stop" x="232" y="328" width="44" height="44" />
+      <rect class="bg-dead" x="276" y="328" width="44" height="44" />
+      <rect class="bg-dead" x="320" y="328" width="44" height="44" />
+      <rect class="bg-dead" x="364" y="328" width="44" height="44" />
+      <rect class="bg-var" x="408" y="328" width="44" height="44" />
+      <rect class="bg-var" x="452" y="328" width="44" height="44" />
+      <rect class="bg-rail" x="496" y="328" width="44" height="44" />
+      <rect class="bg-rail" x="100" y="372" width="44" height="44" />
+      <rect class="bg-rail" x="144" y="372" width="44" height="44" />
+      <rect class="bg-rail" x="188" y="372" width="44" height="44" />
+      <rect class="bg-rail" x="232" y="372" width="44" height="44" />
+      <rect class="bg-rail" x="276" y="372" width="44" height="44" />
+      <rect class="bg-rail" x="320" y="372" width="44" height="44" />
+      <rect class="bg-rail" x="364" y="372" width="44" height="44" />
+      <rect class="bg-rail" x="408" y="372" width="44" height="44" />
+      <rect class="bg-rail" x="452" y="372" width="44" height="44" />
+      <rect class="bg-rail" x="496" y="372" width="44" height="44" />
+      <path class="nw-po" d="M122,262L122,284 M166,262L188,262 M210,262L210,284 M210,262L188,262 M386,262L408,262 M430,262L430,284 M430,262L408,262 M474,262L474,284 M518,262L518,284 M122,306L122,284 M122,306L144,306 M122,306L122,328 M166,306L188,306 M166,306L166,328 M166,306L144,306 M210,306L210,284 M210,306L210,328 M210,306L188,306 M430,306L430,284 M430,306L452,306 M430,306L430,328 M474,306L474,284 M474,306L496,306 M474,306L452,306 M518,306L518,284 M518,306L518,328 M518,306L496,306 M122,350L122,328 M122,350L122,372 M166,350L166,328 M210,350L210,328 M210,350L232,350 M254,350L232,350 M430,350L430,328 M430,350L452,350 M474,350L452,350 M518,350L518,328 M518,350L518,372 M122,394L122,372 M122,394L144,394 M166,394L188,394 M166,394L144,394 M210,394L232,394 M210,394L188,394 M254,394L276,394 M254,394L232,394 M298,394L320,394 M298,394L276,394 M342,394L364,394 M342,394L320,394 M386,394L408,394 M386,394L364,394 M430,394L452,394 M430,394L408,394 M474,394L496,394 M474,394L452,394 M518,394L518,372 M518,394L496,394" />
+      <rect fill="#000" x="206.25" y="258.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="426.25" y="258.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="118.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="162.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="206.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="426.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="470.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="514.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="118.25" y="346.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="206.25" y="346.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="426.25" y="346.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="514.25" y="346.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="118.25" y="390.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="162.25" y="390.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="206.25" y="390.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="250.25" y="390.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="294.25" y="390.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="338.25" y="390.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="382.25" y="390.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="426.25" y="390.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="470.25" y="390.25" width="7.5" height="7.5" />
+      <rect fill="#000" x="514.25" y="390.25" width="7.5" height="7.5" />
+      <path class="nw-pi" d="M122,262L122,284 M166,262L188,262 M210,262L210,284 M210,262L188,262 M386,262L408,262 M430,262L430,284 M430,262L408,262 M474,262L474,284 M518,262L518,284 M122,306L122,284 M122,306L144,306 M122,306L122,328 M166,306L188,306 M166,306L166,328 M166,306L144,306 M210,306L210,284 M210,306L210,328 M210,306L188,306 M430,306L430,284 M430,306L452,306 M430,306L430,328 M474,306L474,284 M474,306L496,306 M474,306L452,306 M518,306L518,284 M518,306L518,328 M518,306L496,306 M122,350L122,328 M122,350L122,372 M166,350L166,328 M210,350L210,328 M210,350L232,350 M254,350L232,350 M430,350L430,328 M430,350L452,350 M474,350L452,350 M518,350L518,328 M518,350L518,372 M122,394L122,372 M122,394L144,394 M166,394L188,394 M166,394L144,394 M210,394L232,394 M210,394L188,394 M254,394L276,394 M254,394L232,394 M298,394L320,394 M298,394L276,394 M342,394L364,394 M342,394L320,394 M386,394L408,394 M386,394L364,394 M430,394L452,394 M430,394L408,394 M474,394L496,394 M474,394L452,394 M518,394L518,372 M518,394L496,394" />
+      <rect fill="#00ffff" x="207.75" y="259.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="427.75" y="259.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="119.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="163.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="207.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="427.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="471.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="515.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="119.75" y="347.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="207.75" y="347.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="427.75" y="347.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="515.75" y="347.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="119.75" y="391.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="163.75" y="391.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="207.75" y="391.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="251.75" y="391.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="295.75" y="391.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="339.75" y="391.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="383.75" y="391.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="427.75" y="391.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="471.75" y="391.75" width="4.5" height="4.5" />
+      <rect fill="#00ffff" x="515.75" y="391.75" width="4.5" height="4.5" />
+      <path class="nw-do" d="M254,262L276,262 M254,262L254,284 M298,262L276,262 M342,262L342,284 M342,262L320,262 M254,306L254,284 M254,306L276,306 M298,306L320,306 M298,306L298,328 M298,306L276,306 M342,306L342,284 M342,306L364,306 M342,306L320,306 M386,306L386,328 M386,306L364,306 M298,350L298,328 M298,350L320,350 M342,350L364,350 M386,350L386,328 M386,350L364,350" />
+      <rect fill="#334155" x="250.25" y="258.25" width="7.5" height="7.5" />
+      <rect fill="#334155" x="338.25" y="258.25" width="7.5" height="7.5" />
+      <rect fill="#334155" x="250.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#334155" x="294.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#334155" x="338.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#334155" x="382.25" y="302.25" width="7.5" height="7.5" />
+      <rect fill="#334155" x="294.25" y="346.25" width="7.5" height="7.5" />
+      <rect fill="#334155" x="382.25" y="346.25" width="7.5" height="7.5" />
+      <path class="nw-di" d="M254,262L276,262 M254,262L254,284 M298,262L276,262 M342,262L342,284 M342,262L320,262 M254,306L254,284 M254,306L276,306 M298,306L320,306 M298,306L298,328 M298,306L276,306 M342,306L342,284 M342,306L364,306 M342,306L320,306 M386,306L386,328 M386,306L364,306 M298,350L298,328 M298,350L320,350 M342,350L364,350 M386,350L386,328 M386,350L364,350" />
+      <rect fill="#94a3b8" x="251.75" y="259.75" width="4.5" height="4.5" />
+      <rect fill="#94a3b8" x="339.75" y="259.75" width="4.5" height="4.5" />
+      <rect fill="#94a3b8" x="251.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#94a3b8" x="295.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#94a3b8" x="339.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#94a3b8" x="383.75" y="303.75" width="4.5" height="4.5" />
+      <rect fill="#94a3b8" x="295.75" y="347.75" width="4.5" height="4.5" />
+      <rect fill="#94a3b8" x="383.75" y="347.75" width="4.5" height="4.5" />
+      <rect class="nw-pin" x="115" y="255" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="159" y="255" width="14" height="14" rx="2" />
+      <rect class="nw-pin-d" x="291" y="255" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="379" y="255" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="467" y="255" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="511" y="255" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="159" y="343" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="247" y="343" width="14" height="14" rx="2" />
+      <rect class="nw-pin-d" x="335" y="343" width="14" height="14" rx="2" />
+      <rect class="nw-pin" x="467" y="343" width="14" height="14" rx="2" />
+      <rect x="287" y="383" width="22" height="22" rx="3" fill="#0f172a" stroke="#00ffff" stroke-width="1.6" />
+      <text x="298" y="398" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#00ffff">S</text>
+      <rect x="100" y="240" width="440" height="176" fill="none" stroke="#1e293b" stroke-width="2" />
+      <rect x="145" y="241" width="86" height="130" fill="none" stroke="#2563eb" stroke-width="2.6" rx="2" />
+      <rect x="233.5" y="241.5" width="173" height="129" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="6 3" />
+      <rect x="409" y="241" width="86" height="130" fill="none" stroke="#2563eb" stroke-width="2.6" rx="2" />
+      <rect x="216" y="243.5" width="13" height="13" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+      <text x="222.5" y="253.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">T</text>
+      <rect x="216" y="355.5" width="13" height="13" rx="3" fill="#dc2626" stroke="#b91c1c" stroke-width="1" />
+      <text x="222.5" y="365.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">F</text>
+      <rect x="411" y="243.5" width="13" height="13" rx="3" fill="#d97706" stroke="#b45309" stroke-width="1" />
+      <text x="417.5" y="253.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">T</text>
+      <rect x="411" y="355.5" width="13" height="13" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+      <text x="417.5" y="365.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">F</text>
+      <circle cx="320" cy="262" r="7.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />
+      <text x="320" y="265.5" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#ffffff">&#x2715;</text>
+      <circle cx="320" cy="350" r="7.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />
+      <text x="320" y="353.5" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#ffffff">&#x2715;</text>
+    </g>
+    <rect x="6" y="293" width="80" height="26" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.3" />
+    <text class="nw-badge" x="46" y="310" fill="#991b1b">x&#x2081; = FALSE</text>
+    <line x1="86" y1="306" x2="94" y2="306" stroke="#dc2626" stroke-width="1.6" />
+    <polygon points="94,302.5 99,306 94,309.5" fill="#dc2626" />
+
+    <rect x="554" y="293" width="80" height="26" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.3" />
+    <text class="nw-badge" x="594" y="310" fill="#92400e">x&#x2082; = TRUE</text>
+    <line x1="554" y1="306" x2="546" y2="306" stroke="#d97706" stroke-width="1.6" />
+    <polygon points="546,302.5 541,306 546,309.5" fill="#d97706" />
+  </svg>
+  <figcaption>A self-contained 4&times;10 Netwalk puzzle encoding $C_1 = (x_1 \lor \neg x_2)$: satisfying assignment (top) vs. unsatisfying dead island (bottom).</figcaption>
+</figure>
+
+<p>This 4&times;10 board demonstrates the exact same gadget mechanism as Planar 3-SAT (scaled down to two literals so every pipe stays readable, using only the four standard Netwalk tile types with all 40 tiles keeping the exact same shapes in both panels). Each variable gadget admits exactly two internal states (top port <code>T</code> = <code>TRUE</code>, bottom port <code>F</code> = <code>FALSE</code>), while the outer frame locks the server backbone. Whenever at least one literal is true (top), its wire enters a clause elbow and powers all 40 tiles as one loop-free tree&mdash;an exhaustive check confirms exactly 3 valid Netwalk solutions matching $(T,T)$, $(T,F)$, and $(F,F)$. When both literals are false (bottom, $(F,T)$), both wires hit dead-end pins, sealing the 10 interior clause tiles into an unpowered dead island with unavoidable port clashes (0 solutions).</p>
+<p>Using the exact same dual-rail encoding (top port <code>T</code> = <code>TRUE</code>, bottom port <code>F</code> = <code>FALSE</code>, degree &le; 3), all three fundamental Boolean gates&mdash;<strong>NOT</strong>, <strong>AND</strong>, and <strong>OR</strong>&mdash;are just tiny rotatable tile blocks:</p>
+
+<figure>
+  <svg viewBox="0 0 640 218" width="640" height="218" role="img" aria-label="Three verified Netwalk logic gate gadgets side by side: 3x3 NOT inverter, 3x4 symmetric AND clause, and 3x4 OR clause" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .g-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; text-anchor: middle; }
+      .g-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; fill: #64748b; text-anchor: middle; }
+      .g-not { fill: #eef2ff; stroke: #94a3b8; stroke-width: 1; }
+      .g-and { fill: #eff6ff; stroke: #94a3b8; stroke-width: 1; }
+      .g-or  { fill: #ecfdf5; stroke: #94a3b8; stroke-width: 1; }
+      .g-stop { fill: #fef3c7; stroke: #94a3b8; stroke-width: 1; }
+      .g-po { stroke: #000000; stroke-width: 7; stroke-linecap: butt; fill: none; }
+      .g-pi { stroke: #00ffff; stroke-width: 4; stroke-linecap: butt; fill: none; }
+      .g-pin { fill: #00ffff; stroke: #000000; stroke-width: 1.6; }
+    </style>
+
+    <!-- ================= PANEL 1: NOT (3x3) ================= -->
+    <text class="g-title" x="95" y="20" fill="#4338ca">NOT (&not;x)</text>
+    <text class="g-sub" x="95" y="37">3&times;3 &middot; swaps T &harr; F</text>
+    <g>
+      <rect class="g-not" x="38" y="52" width="38" height="38" />
+      <rect class="g-not" x="76" y="52" width="38" height="38" />
+      <rect class="g-not" x="114" y="52" width="38" height="38" />
+      <rect class="g-not" x="38" y="90" width="38" height="38" />
+      <rect class="g-not" x="76" y="90" width="38" height="38" />
+      <rect class="g-not" x="114" y="90" width="38" height="38" />
+      <rect class="g-not" x="38" y="128" width="38" height="38" />
+      <rect class="g-not" x="76" y="128" width="38" height="38" />
+      <rect class="g-not" x="114" y="128" width="38" height="38" />
+      <path class="g-po" d="M57,71L38,71 M57,71L57,90 M95,71L114,71 M133,71L114,71 M133,71L133,90 M57,109L76,109 M57,109L57,90 M57,109L57,128 M95,109L114,109 M95,109L76,109 M133,109L133,90 M133,109L114,109 M133,109L133,128 M57,147L76,147 M57,147L57,128 M95,147L76,147 M133,147L152,147 M133,147L133,128" />
+      <rect fill="#000" x="53.5" y="67.5" width="7" height="7" />
+      <rect fill="#000" x="129.5" y="67.5" width="7" height="7" />
+      <rect fill="#000" x="53.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="91.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="129.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="53.5" y="143.5" width="7" height="7" />
+      <rect fill="#000" x="129.5" y="143.5" width="7" height="7" />
+      <path class="g-pi" d="M57,71L38,71 M57,71L57,90 M95,71L114,71 M133,71L114,71 M133,71L133,90 M57,109L76,109 M57,109L57,90 M57,109L57,128 M95,109L114,109 M95,109L76,109 M133,109L133,90 M133,109L114,109 M133,109L133,128 M57,147L76,147 M57,147L57,128 M95,147L76,147 M133,147L152,147 M133,147L133,128" />
+      <rect fill="#00ffff" x="55" y="69" width="4" height="4" />
+      <rect fill="#00ffff" x="131" y="69" width="4" height="4" />
+      <rect fill="#00ffff" x="55" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="93" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="131" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="55" y="145" width="4" height="4" />
+      <rect fill="#00ffff" x="131" y="145" width="4" height="4" />
+      <rect class="g-pin" x="89" y="65" width="12" height="12" rx="2" />
+      <rect class="g-pin" x="89" y="141" width="12" height="12" rx="2" />
+      <rect x="38" y="52" width="114" height="114" fill="none" stroke="#4f46e5" stroke-width="2" stroke-dasharray="5 3" />
+      <rect x="15" y="64" width="14" height="14" rx="3" fill="#059669" stroke="#047857" stroke-width="1.1" />
+      <text x="22" y="74.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">T</text>
+      <rect x="15" y="140" width="14" height="14" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1" />
+      <text x="22" y="150.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">F</text>
+      <rect x="161" y="64" width="14" height="14" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1" />
+      <text x="168" y="74.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">T</text>
+      <rect x="161" y="140" width="14" height="14" rx="3" fill="#dc2626" stroke="#b91c1c" stroke-width="1.1" />
+      <text x="168" y="150.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">F</text>
+    </g>
+    <text class="g-sub" x="95" y="186" fill="#334155">T&rarr;F (1 sol) &middot; F&rarr;T (1 sol)</text>
+    <text class="g-sub" x="95" y="201">0 same-rail leaks</text>
+
+    <!-- ================= PANEL 2: AND (3x4) ================= -->
+    <text class="g-title" x="300" y="20" fill="#1d4ed8">AND (x&#x2081; &and; x&#x2082;)</text>
+    <text class="g-sub" x="300" y="37">3&times;4 &middot; symmetric</text>
+    <g>
+      <rect class="g-and" x="224" y="52" width="38" height="38" />
+      <rect class="g-and" x="262" y="52" width="38" height="38" />
+      <rect class="g-and" x="300" y="52" width="38" height="38" />
+      <rect class="g-and" x="338" y="52" width="38" height="38" />
+      <rect class="g-and" x="224" y="90" width="38" height="38" />
+      <rect class="g-and" x="262" y="90" width="38" height="38" />
+      <rect class="g-and" x="300" y="90" width="38" height="38" />
+      <rect class="g-and" x="338" y="90" width="38" height="38" />
+      <rect class="g-stop" x="224" y="128" width="38" height="38" />
+      <rect class="g-and" x="262" y="128" width="38" height="38" />
+      <rect class="g-and" x="300" y="128" width="38" height="38" />
+      <rect class="g-stop" x="338" y="128" width="38" height="38" />
+      <path class="g-po" d="M243,71L224,71 M243,71L243,90 M281,71L281,90 M319,71L319,90 M357,71L376,71 M357,71L357,90 M243,109L262,109 M243,109L243,90 M281,109L281,90 M281,109L262,109 M281,109L281,128 M319,109L338,109 M319,109L319,90 M319,109L319,128 M357,109L357,90 M357,109L338,109 M243,147L262,147 M281,147L281,128 M281,147L262,147 M319,147L338,147 M319,147L319,128 M357,147L338,147" />
+      <rect fill="#000" x="239.5" y="67.5" width="7" height="7" />
+      <rect fill="#000" x="353.5" y="67.5" width="7" height="7" />
+      <rect fill="#000" x="239.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="277.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="315.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="353.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="277.5" y="143.5" width="7" height="7" />
+      <rect fill="#000" x="315.5" y="143.5" width="7" height="7" />
+      <path class="g-pi" d="M243,71L224,71 M243,71L243,90 M281,71L281,90 M319,71L319,90 M357,71L376,71 M357,71L357,90 M243,109L262,109 M243,109L243,90 M281,109L281,90 M281,109L262,109 M281,109L281,128 M319,109L338,109 M319,109L319,90 M319,109L319,128 M357,109L357,90 M357,109L338,109 M243,147L262,147 M281,147L281,128 M281,147L262,147 M319,147L338,147 M319,147L319,128 M357,147L338,147" />
+      <rect fill="#00ffff" x="241" y="69" width="4" height="4" />
+      <rect fill="#00ffff" x="355" y="69" width="4" height="4" />
+      <rect fill="#00ffff" x="241" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="279" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="317" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="355" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="279" y="145" width="4" height="4" />
+      <rect fill="#00ffff" x="317" y="145" width="4" height="4" />
+      <rect class="g-pin" x="275" y="65" width="12" height="12" rx="2" />
+      <rect class="g-pin" x="313" y="65" width="12" height="12" rx="2" />
+      <rect class="g-pin" x="237" y="141" width="12" height="12" rx="2" />
+      <rect class="g-pin" x="351" y="141" width="12" height="12" rx="2" />
+      <rect x="224" y="52" width="152" height="114" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" />
+      <rect x="201" y="64" width="14" height="14" rx="3" fill="#059669" stroke="#047857" stroke-width="1.1" />
+      <text x="208" y="74.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">T</text>
+      <rect x="201" y="140" width="14" height="14" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1" />
+      <text x="208" y="150.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">F</text>
+      <rect x="385" y="64" width="14" height="14" rx="3" fill="#059669" stroke="#047857" stroke-width="1.1" />
+      <text x="392" y="74.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">T</text>
+      <rect x="385" y="140" width="14" height="14" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1" />
+      <text x="392" y="150.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">F</text>
+    </g>
+    <text class="g-sub" x="300" y="186" fill="#334155">1 / 4 valid: (T,T) only</text>
+    <text class="g-sub" x="300" y="201">both bottom ports = pin</text>
+
+    <!-- ================= PANEL 3: OR (3x4) ================= -->
+    <text class="g-title" x="524" y="20" fill="#047857">OR (x&#x2081; &or; &not;x&#x2082;)</text>
+    <text class="g-sub" x="524" y="37">3&times;4 &middot; 180&deg; symmetric</text>
+    <g>
+      <rect class="g-or" x="448" y="52" width="38" height="38" />
+      <rect class="g-or" x="486" y="52" width="38" height="38" />
+      <rect class="g-or" x="524" y="52" width="38" height="38" />
+      <rect class="g-stop" x="562" y="52" width="38" height="38" />
+      <rect class="g-or" x="448" y="90" width="38" height="38" />
+      <rect class="g-or" x="486" y="90" width="38" height="38" />
+      <rect class="g-or" x="524" y="90" width="38" height="38" />
+      <rect class="g-or" x="562" y="90" width="38" height="38" />
+      <rect class="g-stop" x="448" y="128" width="38" height="38" />
+      <rect class="g-or" x="486" y="128" width="38" height="38" />
+      <rect class="g-or" x="524" y="128" width="38" height="38" />
+      <rect class="g-or" x="562" y="128" width="38" height="38" />
+      <path class="g-po" d="M467,71L448,71 M467,71L467,90 M505,71L524,71 M543,71L524,71 M543,71L543,90 M581,71L600,71 M467,109L486,109 M467,109L467,90 M505,109L524,109 M505,109L486,109 M505,109L505,128 M543,109L562,109 M543,109L543,90 M543,109L524,109 M581,109L562,109 M581,109L581,128 M467,147L486,147 M505,147L505,128 M505,147L486,147 M543,147L562,147 M581,147L581,128 M581,147L562,147" />
+      <rect fill="#000" x="463.5" y="67.5" width="7" height="7" />
+      <rect fill="#000" x="539.5" y="67.5" width="7" height="7" />
+      <rect fill="#000" x="463.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="501.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="539.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="577.5" y="105.5" width="7" height="7" />
+      <rect fill="#000" x="501.5" y="143.5" width="7" height="7" />
+      <rect fill="#000" x="577.5" y="143.5" width="7" height="7" />
+      <path class="g-pi" d="M467,71L448,71 M467,71L467,90 M505,71L524,71 M543,71L524,71 M543,71L543,90 M581,71L600,71 M467,109L486,109 M467,109L467,90 M505,109L524,109 M505,109L486,109 M505,109L505,128 M543,109L562,109 M543,109L543,90 M543,109L524,109 M581,109L562,109 M581,109L581,128 M467,147L486,147 M505,147L505,128 M505,147L486,147 M543,147L562,147 M581,147L581,128 M581,147L562,147" />
+      <rect fill="#00ffff" x="465" y="69" width="4" height="4" />
+      <rect fill="#00ffff" x="541" y="69" width="4" height="4" />
+      <rect fill="#00ffff" x="465" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="503" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="541" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="579" y="107" width="4" height="4" />
+      <rect fill="#00ffff" x="503" y="145" width="4" height="4" />
+      <rect fill="#00ffff" x="579" y="145" width="4" height="4" />
+      <rect class="g-pin" x="499" y="65" width="12" height="12" rx="2" />
+      <rect class="g-pin" x="575" y="65" width="12" height="12" rx="2" />
+      <rect class="g-pin" x="461" y="141" width="12" height="12" rx="2" />
+      <rect class="g-pin" x="537" y="141" width="12" height="12" rx="2" />
+      <rect x="448" y="52" width="152" height="114" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="5 3" />
+      <rect x="425" y="64" width="14" height="14" rx="3" fill="#059669" stroke="#047857" stroke-width="1.1" />
+      <text x="432" y="74.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">T</text>
+      <rect x="425" y="140" width="14" height="14" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1" />
+      <text x="432" y="150.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">F</text>
+      <rect x="609" y="64" width="14" height="14" rx="3" fill="#d97706" stroke="#b45309" stroke-width="1.1" />
+      <text x="616" y="74.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">T</text>
+      <rect x="609" y="140" width="14" height="14" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1" />
+      <text x="616" y="150.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="9.5" font-weight="700" fill="#64748b">F</text>
+    </g>
+    <text class="g-sub" x="524" y="186" fill="#334155">3 / 4 valid: (T,T),(T,F),(F,F)</text>
+    <text class="g-sub" x="524" y="201">only (F,T) traps dead island</text>
+  </svg>
+  <figcaption>The three basic Netwalk logic building blocks (all degree &le; 3, exhaustively verified): <strong>NOT</strong> swaps the top and bottom signal rails; <strong>AND</strong> puts dead-end pins on both bottom ports so only $(T, T)$ succeeds (splitting cleanly into two disjoint subtrees); swapping the right column&rsquo;s elbow and pin turns <strong>AND</strong> into <strong>OR</strong> (where 3 of 4 assignments succeed).</figcaption>
+</figure>
+
+<p>You can paste these verified boards directly into MobaXterm / Simon Tatham&rsquo;s <em>Net</em> (<code>Game &rarr; Specific&hellip;</code>) to try each gate yourself:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Gate / Formula</th>
+      <th>Valid Solutions</th>
+      <th>Playable MobaXterm Game ID</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>AND</strong>: $(x_1 \land x_2)$</td>
+      <td><code>1</code> &mdash; $(T, T)$ only</td>
+      <td><code style="word-break:break-all">10x4:423914c911eed6b79dbd5898998c8a955555aaa3</code></td>
+    </tr>
+    <tr>
+      <td><strong>OR</strong>: $(x_1 \lor \neg x_2)$</td>
+      <td><code>3</code> &mdash; $(T,T), (T,F), (F,F)$</td>
+      <td><code style="word-break:break-all">10x4:446c861322d7d97d97ed58c2c8c9459a55a555a9</code></td>
+    </tr>
+    <tr>
+      <td><strong>NOT + AND</strong>: $(\neg x_1 \land x_2)$</td>
+      <td><code>1</code> &mdash; $(F, T)$ only</td>
+      <td><code style="word-break:break-all">13x4:289c16341c62177ddad6ddcdb7a8634c8968615ca555aa5aaaa9</code></td>
+    </tr>
+  </tbody>
+</table>
+<p>The constructed Netwalk board is solvable <strong>if and only if</strong> the original Planar 3-SAT formula is satisfiable. Thus any polynomial-time Netwalk solver would solve Planar 3-SAT in polynomial time, proving Netwalk is <strong>NP-hard</strong>&mdash;and combined with $O(N)$ verification in NP, <strong>NP-complete</strong>.</p>
+
+<h3>3. Unique-Solution Instances Are Still Hard</h3>
+<p>For problems that contain <strong>only one valid solution</strong>, by the <strong>Valiant&ndash;Vazirani theorem (1986)</strong>, any polynomial-time algorithm guaranteed to solve all unique-solution instances of an NP-complete problem would imply $\text{NP} = \text{RP}$.</p>
+
+<h2 id="preprocessing-bounds">Theoretical Limits of Preprocessing</h2>
+<p>Knowing Netwalk is NP-complete immediately splits preprocessing performance into two sharply different regimes: <strong>worst-case adversarial boards</strong> versus <strong>average random boards</strong>.</p>
+
+<h3>1. Worst Case: Hard Kernel Lower Bounds</h3>
+<p>Complexity theory places strict lower bounds on the size $K$ of the remaining unlocked &ldquo;problem kernel&rdquo; that <em>any</em> polynomial-time preprocessor must leave behind:</p>
+<ul>
+<li><strong>Under $\text{P} \neq \text{NP}$, preprocessing cannot shrink every board to $K = O(\log N)$:</strong> If a polynomial-time preprocessor could always reduce any $N$-cell puzzle to at most $O(\log N)$ unlocked tiles, brute-forcing those remaining tiles would take only $4^{O(\log N)} = N^{O(1)}$ steps&mdash;solving every Netwalk instance in polynomial time and proving $\text{P} = \text{NP}$.</li>
+<li><strong>Under the Exponential Time Hypothesis (ETH), the worst-case kernel is at least $\Omega(\sqrt{N})$:</strong> Planar grid NP-complete puzzles cannot be solved in $2^{o(\sqrt{N})}$ time under ETH, matching the $O(\sqrt{N})$ treewidth of an $N$-cell planar grid. In the extreme case, encoding a logic circuit inside a wall-less wrapping board can force local preprocessing to lock nearly <strong>0%</strong> of tiles.</li>
+</ul>
+
+<h3>2. Average Case: 2D Site Percolation &amp; Why Problem Sets Diverge</h3>
+<p>On random boards, two statistical phenomena explain both why single-tile rules stall around <code>~98.5%</code> and why standard boards stay fast while low-straight <code>Mixed 50/50</code> boards take 15&times;&ndash;29&times; longer:</p>
+<ul>
+<li><strong>Single-tile preprocessing ceiling (~98.5%):</strong> Raw random spanning trees naturally produce independent alternating cycles (such as symmetric $2 \times 2$ Pin&ndash;T loops where two orientations are externally identical) at a nearly constant density of $\lambda \approx 0.0022$ pockets per cell (~2.2 pockets per 1,000 cells). No single-tile rule can eliminate them, and the probability that an $N$-cell raw spanning tree happens to have zero such pockets decays as $e^{-\lambda N}$&mdash;roughly $10^{-955}$ on a million-cell grid.</li>
+<li><strong>2D Site Percolation ($1.57\% \ll 59.27\%$):</strong> On a 2D square lattice, unlocked cells only merge into a board-spanning &ldquo;giant continent&rdquo; once their density exceeds the site percolation threshold $p_c \approx 59.27\%$. On standard grids, surviving unlocked density after DSU and Pin pruning is only <strong>~1.57%</strong>&mdash;nearly 40&times; below threshold&mdash;so unlocked cells stay fragmented into tiny $O(\log N)$ pockets cleared instantly by Stage 2. On denser low-straight problem sets like <code>Mixed 50/50</code> (<code>~11%</code> unlocked) or <code>Bushy</code> (<code>~15.6%</code> unlocked), the density is still below $p_c$, but pockets grow large enough to exceed Stage 2&rsquo;s local cap, spilling tens of thousands of coupled tiles into Stage 3 search.</li>
+</ul>
+
+<figure>
+  <svg viewBox="0 0 640 164" width="640" height="164" role="img" aria-label="2D site percolation scale comparing Stage 1b unlocked density of 1.57% against the 59.27% percolation threshold" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .pc-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .pc-lbl { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #1e1e1e; }
+      .pc-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #6c6c6c; }
+    </style>
+
+    <text class="pc-title" x="320" y="22">2D Square-Lattice Site Percolation Threshold vs. Surviving Unlocked Density</text>
+
+    <!-- Main bar: x=50..590 (width=540, representing 0%..100%) -->
+    <!-- Subcritical region: 0%..59.27% -> width = 320.06 -->
+    <rect x="50" y="64" width="320" height="28" rx="4" fill="#dcfce7" stroke="#86efac" stroke-width="1.2" />
+    <!-- Supercritical region: 59.27%..100% -> x=370..590 (width=220) -->
+    <rect x="370" y="64" width="220" height="28" rx="4" fill="#fee2e2" stroke="#fca5a5" stroke-width="1.2" />
+
+    <!-- Stage 1b marker at 1.57% -> x = 50 + 8.5 = 58.5 -->
+    <rect x="50" y="64" width="9" height="28" rx="2" fill="#0ea5e9" />
+    <line x1="58.5" y1="42" x2="58.5" y2="98" stroke="#0369a1" stroke-width="2" />
+    <text class="pc-lbl" x="66" y="52" fill="#0369a1" font-weight="700">Stage 1b: ~1.57% unlocked</text>
+
+    <!-- Percolation threshold line at 59.27% -> x = 370 -->
+    <line x1="370" y1="40" x2="370" y2="104" stroke="#b91c1c" stroke-width="2" stroke-dasharray="4 3" />
+    <text class="pc-lbl" x="378" y="52" fill="#b91c1c" font-weight="700">Threshold p_c &approx; 59.27%</text>
+
+    <!-- Region labels -->
+    <text class="pc-sub" x="214" y="82" text-anchor="middle">Subcritical: tiny O(log N) pockets</text>
+    <text class="pc-sub" x="480" y="82" text-anchor="middle">Supercritical: giant cluster</text>
+
+    <!-- Axis ticks -->
+    <text class="pc-sub" x="50" y="116" text-anchor="middle">0%</text>
+    <text class="pc-sub" x="185" y="116" text-anchor="middle">25%</text>
+    <text class="pc-sub" x="320" y="116" text-anchor="middle">50%</text>
+    <text class="pc-sub" x="455" y="116" text-anchor="middle">75%</text>
+    <text class="pc-sub" x="590" y="116" text-anchor="middle">100%</text>
+
+    <text class="pc-sub" x="320" y="144" text-anchor="middle">Because 1.57% &lt;&lt; 59.27%, unlocked cells never percolate into a giant cluster on random grids</text>
+  </svg>
+  <figcaption>Stage 1b leaves ~1.57% of tiles unlocked&mdash;nearly 38&times; below the 2D site percolation threshold&mdash;so pockets remain small and independent even at tens of millions of cells.</figcaption>
+</figure>
+
+<h3>3. Runtime Complexity Bounds of Preprocessing Itself</h3>
+<p>That percolation gap also explains why our Part 1 benchmarks scale almost perfectly linearly (~106 ms per million tiles from <code>1000&times;1000</code> to <code>8000&times;8000</code>):</p>
+<table>
+  <thead>
+    <tr>
+      <th>Preprocessing Stage</th>
+      <th>Worst-Case Time Bound</th>
+      <th>Why</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Stage 0 + 1a</strong> (Border + Domino + DSU)</td>
+      <td><strong>$O(N \cdot \alpha(N)) \approx O(N)$</strong></td>
+      <td>Each tile starts with at most 4 rotations and only enters the queue when its domain shrinks, so each tile is queued at most 3 times.</td>
+    </tr>
+    <tr>
+      <td><strong>Stage 1b</strong> (Pin-Aware Pruning)</td>
+      <td>Worst $O(N^2)$ <em>(practical $O(N)$)</em></td>
+      <td>Each pass must prune at least one rotation to continue; on random boards only ~2% of tiles are scanned and convergence takes 2&ndash;3 passes.</td>
+    </tr>
+    <tr>
+      <td><strong>Stage 2</strong> (Bounded Pocket Decomposition)</td>
+      <td><strong>$O(N)$</strong> (polynomial bounded)</td>
+      <td>Every pocket has a fixed size cap and a fixed local backtrack budget, preventing exponential blowup on huge grids.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="unique-generation">Breaking the Exponential Wall: Unique Puzzle Generation</h2>
+<p>What if we want to <em>generate</em> large Netwalk puzzles that are <strong>100% mathematically proven to have a unique solution</strong> (just like MobaXterm&rsquo;s default mode, except at <code>100&times;100</code> or <code>500&times;500</code>)?</p>
+
+<h3>How MobaXterm&rsquo;s <code>net.c</code> Generates Puzzles</h3>
+<p>Rather than picking a random frontier <em>node</em>, Simon Tatham&rsquo;s official <code>net.c</code> maintains a pool of all valid frontier <em>edges</em> and picks one uniformly at random (giving newly reached nodes with 3 open neighbors 3&times; the selection weight of 1-neighbor nodes). That produces a naturally harder tile mix (<code>30.5%</code> pins, <code>30.5%</code> T-junctions, and only <code>16.6%</code> straight pipes), followed by local edge perturbations when enforcing a unique solution&mdash;falling back to regenerating the entire grid whenever perturbation stalls.</p>
+
+<h3>Why Rejection Sampling Collapses at <code>60&times;60</code></h3>
+<p>The simplest approach&mdash;generate a random spanning tree, check if its solution is unique, and discard it if not&mdash;hits a brick wall because ambiguous pockets appear at a constant rate $\lambda \approx 0.0022$ per cell. The probability that an entire $N$-cell board happens to contain zero ambiguous pockets decays exponentially:</p>
+$$P(\text{unique}) \approx e^{-\lambda N}$$
+
+<figure>
+  <svg viewBox="0 0 640 194" width="640" height="194" role="img" aria-label="Exponential decay of unique-solution probability P(unique) = exp(-0.0022 * N) from 10x10 to 100x100" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .g-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .g-lbl { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #1e1e1e; }
+      .g-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; fill: #6c6c6c; }
+    </style>
+
+    <text class="g-title" x="320" y="20">Probability of a Random Board Being Uniquely Solvable: P &approx; e^(-0.0022 N)</text>
+
+    <!-- Axes: x=70..590 (width=520), y=38..148 (height=110) -->
+    <line x1="70" y1="38" x2="70" y2="148" stroke="#888888" stroke-width="1.2" />
+    <line x1="70" y1="148" x2="590" y2="148" stroke="#888888" stroke-width="1.2" />
+
+    <!-- Horizontal gridlines: 100% (y=42), 50% (y=95), 0% (y=148) -->
+    <line x1="70" y1="42" x2="590" y2="42" stroke="#eeeeee" stroke-width="1" />
+    <line x1="70" y1="95" x2="590" y2="95" stroke="#eeeeee" stroke-width="1" />
+    <text class="g-sub" x="62" y="46" text-anchor="end">100%</text>
+    <text class="g-sub" x="62" y="99" text-anchor="end">50%</text>
+    <text class="g-sub" x="62" y="151" text-anchor="end">0%</text>
+
+    <!-- Smooth curve points mapped across grid width s = 10..100 (x = 70 + (s-10)/90 * 520):
+         s=10 (N=100):  P=80.3% -> (70, 62.9)
+         s=15 (N=225):  P=61.0% -> (99, 83.3)
+         s=20 (N=400):  P=41.5% -> (128, 104.0)
+         s=25 (N=625):  P=25.3% -> (157, 121.2)
+         s=30 (N=900):  P=13.8% -> (186, 133.4)
+         s=40 (N=1600): P=2.96% -> (243, 144.9)
+         s=50 (N=2500): P=0.41% -> (301, 147.6)
+         s=60 (N=3600): P=0.036%-> (359, 147.96)
+         s=100(N=10000):P~0%    -> (590, 148) -->
+    <path d="M 70 63 C 92 78, 114 96, 128 104 C 148 117, 168 128, 186 133 C 215 141, 243 145, 301 147.6 L 590 148"
+          fill="none" stroke="#2563eb" stroke-width="2.5" />
+
+    <!-- Key points -->
+    <circle cx="70" cy="63" r="3.5" fill="#2563eb" />
+    <text class="g-lbl" x="78" y="59">10&times;10 (~80%)</text>
+
+    <circle cx="186" cy="133.4" r="3.5" fill="#2563eb" />
+    <text class="g-lbl" x="194" y="124">30&times;30 (13.8%, ~7 tries)</text>
+
+    <circle cx="359" cy="148" r="4" fill="#d80000" />
+    <line x1="359" y1="92" x2="359" y2="144" stroke="#d80000" stroke-width="1.4" stroke-dasharray="3 2" />
+    <rect x="294" y="64" width="204" height="28" rx="4" fill="#fef2f2" stroke="#d80000" stroke-width="1.1" />
+    <text class="g-lbl" x="396" y="82" text-anchor="middle" fill="#b91c1c" font-weight="700">60&times;60: 0.036% (~2,800 tries)</text>
+
+    <circle cx="590" cy="148" r="4" fill="#d80000" />
+    <text class="g-lbl" x="586" y="136" text-anchor="end" fill="#b91c1c" font-weight="700">100&times;100: 2.8&times;10^-10</text>
+
+    <!-- X-axis labels -->
+    <text class="g-sub" x="70" y="166" text-anchor="middle">10&times;10</text>
+    <text class="g-sub" x="186" y="166" text-anchor="middle">30&times;30</text>
+    <text class="g-sub" x="301" y="166" text-anchor="middle">50&times;50</text>
+    <text class="g-sub" x="359" y="166" text-anchor="middle">60&times;60</text>
+    <text class="g-sub" x="474" y="166" text-anchor="middle">80&times;80</text>
+    <text class="g-sub" x="590" y="166" text-anchor="middle">100&times;100</text>
+
+    <text class="g-sub" x="330" y="186" text-anchor="middle">Rejection sampling stalls past 60&times;60 (&gt;1 hr) and becomes impossible at 100&times;100 (~3.6 billion retries)</text>
+  </svg>
+  <figcaption>Random spanning trees have a constant ambiguous-pocket density, causing rejection sampling to collapse exponentially past 60&times;60.</figcaption>
+</figure>
+
+<h3>Solution 1: Incremental Refutation + Batch Local Spanning-Tree Repair</h3>
+<p>Instead of throwing away an entire 250,000-cell board because of a few hundred local $2 \times 2$ pockets, we <strong>find every ambiguous pocket and surgically repair the spanning tree in place</strong>:</p>
+<ul>
+<li><strong>Step 1 &mdash; Pocket-First Incremental Refutation:</strong> Because we already know the original spanning tree, we never enumerate $2^k$ board combinations. Inside each unlocked pocket, we test every alternative rotation that differs from the original tree. If every alternative rotation has zero valid local completions, that tile is <strong>proven globally forced</strong> and permanently locked&mdash;collapsing verification from exponential to linear time. Whenever an alternative completion matches the original tree&rsquo;s external connections, the differing tiles immediately pinpoint a minimal ambiguous pocket.</li>
+<li><strong>Step 2 &mdash; Batch Local Edge Repair:</strong> In one round, we repair <em>every</em> disjoint ambiguous pocket simultaneously. For each pocket, cut one tree edge touching it, run a bounded bidirectional BFS from the two cut endpoints to find a cut-crossing replacement edge, and require the swap to preserve connectivity, keep maximum degree $\le 3$, and <strong>alter at least one tile&rsquo;s shape</strong> (breaking the local symmetry).</li>
+<li><strong>Step 3 &mdash; Independent Final Proof:</strong> After just 2&ndash;7 repair rounds, zero ambiguous pockets remain. We scramble all tile rotations and run a fresh, independent solver instance to verify mathematical uniqueness from scratch.</li>
+</ul>
+
+<table>
+  <thead>
+    <tr>
+      <th>Board Size</th>
+      <th>Mode</th>
+      <th>Initial Ambiguous Pockets</th>
+      <th>Repair Rounds</th>
+      <th>Edge Swaps</th>
+      <th>Total Time (Gen + Proof)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>30&times;30</code></strong></td>
+      <td>Normal</td>
+      <td>~1</td>
+      <td>0&ndash;1</td>
+      <td>~1</td>
+      <td><strong>1.2 ms</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>60&times;60</code></strong> <em>(Rejection &gt; 1 hr)</em></td>
+      <td>Normal</td>
+      <td>~8</td>
+      <td>2</td>
+      <td>~11</td>
+      <td><strong>6.9 ms</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>100&times;100</code></strong> (10k cells)</td>
+      <td>Normal</td>
+      <td>~20</td>
+      <td>2</td>
+      <td>~23</td>
+      <td><strong>7.14 ms</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>200&times;200</code></strong> (40k cells)</td>
+      <td>Normal</td>
+      <td>~64+</td>
+      <td>3</td>
+      <td>~89</td>
+      <td><strong>136.3 ms</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>300&times;300</code></strong> (90k cells)</td>
+      <td>Normal</td>
+      <td>192</td>
+      <td>4</td>
+      <td>223</td>
+      <td><strong>374.7 ms</strong></td>
+    </tr>
+    <tr>
+      <td><strong><code>500&times;500</code></strong> (250k cells)</td>
+      <td>Normal / Wrap</td>
+      <td>591 / 546</td>
+      <td>5 / 7</td>
+      <td>682 / 619</td>
+      <td><strong>2.85 s / 2.81 s</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Solution 2: Compiling Harder Puzzles from Planar 1-in-3 SAT Clauses</h3>
+<p>While Solution 1 generates large <strong>random</strong> unique-solution puzzles efficiently, random spanning trees still fall in the easy average-case percolation regime&mdash;local preprocessing clears &gt;99.7% of tiles before MRV even starts. To generate <strong>structurally harder puzzles that actively defeat local preprocessing</strong>, we can turn the NP-completeness reduction from Section 1 into a second generator: <strong>compile a Boolean formula directly into a Netwalk board</strong>.</p>
+<p>Using our verified degree-&le;3 standard cells (variable switches, dual-rail T-splitters, wires, inverters, 90&deg; turns, and 4&times;5 1-in-3 clause blocks), any rectilinear Planar 1-in-3 SAT instance can be automatically placed, channel-routed, powered by a single tree-shaped server backbone, and exported straight to a playable MobaXterm Game ID. You can <a href="compiler/">browse the standalone Python compiler (<code>sat_to_netwalk.py</code>)</a> or <a href="sat_to_netwalk.py" download="sat_to_netwalk.py">download <code>sat_to_netwalk.py</code> directly</a>.</p>
+
+<p>Running our C++14 solver head-to-head on <strong>Solution 1 (Unique Random Repair)</strong> versus <strong>Solution 2 (Tiled Planar 1-in-3 SAT boards, 13,680&ndash;125,120 coupled clauses)</strong> across 3 boards per size from <code>1000&times;1000</code> up to <code>3000&times;3000</code> exposes the exact contrast between average-case and logic-compiled puzzles:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Board Size</th>
+      <th>Generator</th>
+      <th>Stage 1 Unlocked</th>
+      <th>MRV Tiles</th>
+      <th>Avg. MRV Nodes</th>
+      <th>Stage 1 / Stage 3</th>
+      <th>Avg. Solve Time</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>1000&times;1000</code></strong> (1M)</td>
+      <td>Solution 1 (Unique Random)</td>
+      <td>2,708 (0.27%)</td>
+      <td>0</td>
+      <td>0</td>
+      <td>98.2 / 1.4 ms</td>
+      <td>100.7 ms</td>
+    </tr>
+    <tr>
+      <td><strong><code>1000&times;1000</code></strong> (13.7k cl.)</td>
+      <td><strong>Solution 2 (Planar 1-in-3 SAT)</strong></td>
+      <td><strong>465,276 (46.53%)</strong></td>
+      <td><strong>465,276</strong></td>
+      <td><strong>20,143</strong></td>
+      <td>53.0 / <strong>40.2 ms</strong></td>
+      <td>97.9 ms</td>
+    </tr>
+    <tr>
+      <td><strong><code>2000&times;2000</code></strong> (4M)</td>
+      <td>Solution 1 (Unique Random)</td>
+      <td>9,367 (0.23%)</td>
+      <td>0</td>
+      <td>0</td>
+      <td>546.0 / 10.4 ms</td>
+      <td>564.6 ms</td>
+    </tr>
+    <tr>
+      <td><strong><code>2000&times;2000</code></strong> (55.4k cl.)</td>
+      <td><strong>Solution 2 (Planar 1-in-3 SAT)</strong></td>
+      <td><strong>1,883,430 (47.09%)</strong></td>
+      <td><strong>1,883,430</strong></td>
+      <td><strong>82,316</strong></td>
+      <td>401.6 / <strong>292.2 ms</strong></td>
+      <td>729.1 ms</td>
+    </tr>
+    <tr>
+      <td><strong><code>3000&times;3000</code></strong> (9M)</td>
+      <td>Solution 1 (Unique Random)</td>
+      <td>21,770 (0.24%)</td>
+      <td>0</td>
+      <td>0</td>
+      <td>1,397.8 / 17.6 ms</td>
+      <td>1,429.8 ms</td>
+    </tr>
+    <tr>
+      <td><strong><code>3000&times;3000</code></strong> (125.1k cl.)</td>
+      <td><strong>Solution 2 (Planar 1-in-3 SAT)</strong></td>
+      <td><strong>4,254,540 (47.27%)</strong></td>
+      <td><strong>4,254,540</strong></td>
+      <td><strong>186,532</strong></td>
+      <td>591.7 / <strong>629.7 ms</strong></td>
+      <td>1,321.6 ms</td>
+    </tr>
+  </tbody>
+</table>
+<ul>
+<li><strong>Preprocessing collapse (~200&times; more unlocked tiles):</strong> On Solution 1&rsquo;s random unique boards, Stage 1 + Stage 2 clear <strong>100% of tiles</strong> across all 1M&ndash;9M cells (<code>0</code> MRV tiles, <code>0</code> MRV branches). On Solution 2&rsquo;s SAT-compiled boards, <strong>46.5%&ndash;47.3% of the entire grid stays unlocked</strong> after Stage 1, spilling <strong>465k &rarr; 1.88M &rarr; 4.25M</strong> tiles and up to <strong>186,532</strong> MRV branch decisions directly into Stage 3 (spending <strong>28&times;&ndash;36&times;</strong> longer in Stage 3 than Solution 1).</li>
+<li><strong>Why total wall-clock time stays close (and when it explodes):</strong> Stage 1 finishes faster on Solution 2 (<code>591.7 ms</code> vs. <code>1,397.8 ms</code> at <code>3000&times;3000</code>) both because it stops after locking only ~53% of tiles and because straight backbone rails hit CPU cache far better than random spanning trees once grids exceed L3 cache. Meanwhile, these tiled clause chains admit many satisfying assignments, so MRV resolves every branch with <code>0</code> backtracks; feeding <strong>tightly constrained, near-threshold</strong> Planar 1-in-3 SAT formulas into <code>sat_to_netwalk.py</code> turns that 47% unlocked core into deep exponential backtracking.</li>
+<li><strong>Hidden stack &amp; memory cost of <code>O(N)</code> MRV depth:</strong> Even when wall-clock times look similar, Solution 1 stays at <code>0</code> MRV depth (<code>O(1)</code> search stack and rollback trail), whereas Solution 2 holds <strong>20,143 &rarr; 82,316 &rarr; 186,532</strong> open MRV branch decisions simultaneously. In a recursive DFS solver, that <code>O(N)</code> call depth <strong>overflows the default OS call stack</strong> (1&ndash;2 MB on Windows, 8 MB on Linux) starting right around <code>2000&times;2000</code>&mdash;requiring either a larger stack reserve or an explicit heap-allocated iterative stack. Even with an iterative stack, keeping live rollback trails (domain, edge, and DSU undo logs) across ~47% of the grid adds an unavoidable <code>O(N)</code> memory footprint that hits RAM limits far earlier than random boards.</li>
+</ul>
+
+<h2 id="takeaways">Takeaways</h2>
+<p>Looking at Netwalk through both complexity theory and graph theory reveals a striking contrast:</p>
+<ul>
+<li><strong>In the worst case</strong>, Netwalk is genuinely NP-complete&mdash;even restricting to strictly unique boards cannot eliminate backtracking under standard complexity assumptions.</li>
+<li><strong>On random grids</strong>, 2D site percolation keeps post-propagation unlocked density (~1.57%) far below the 59.27% clustering threshold, turning an exponential worst-case problem into small, independent pockets solvable in linear time.</li>
+<li><strong>For puzzle generation</strong>, replacing global rejection sampling ($e^{-\lambda N}$) with targeted local spanning-tree repair scales mathematically proven unique random boards all the way to <code>3000&times;3000</code>, while compiling Planar 1-in-3 SAT clauses into Netwalk gadgets actively breaks local preprocessing&mdash;forcing ~47% of the board and $O(N)$ MRV depth into Stage 3 search.</li>
+</ul>
+<p>If you haven&rsquo;t read the solver walkthrough yet, check out <a href="../netwalk-solver/">&larr; Part 1: Building a Netwalk Solver from Scratch</a>.</p>
+      </div>
+
+      <footer class="post-footer">
+        <ul class="post-tags">
+          <li><a href="../../tags/algorithm/">Algorithm</a></li>
+          <li><a href="../../tags/c++/">C++</a></li>
+        </ul>
+      <nav class="paginav" aria-label="Post navigation">
+        <a class="next" href="../netwalk-solver/"><span class="title">Older &rarr;</span><span class="label">Building a Netwalk Solver from Scratch: From MobaXterm to 1000&times;1000 Grids (Part 1)</span></a>
+      </nav>
+      </footer>
+
+      <section class="comments-section" aria-label="Comments">
+        <div class="giscus"></div>
+        <script
+          src="https://giscus.app/client.js"
+          data-repo="17wss/17wss.github.io"
+          data-repo-id="R_kgDOMVSClg"
+          data-category="General"
+          data-category-id="DIC_kwDOMVSCls4CkejD"
+          data-mapping="pathname"
+          data-strict="1"
+          data-reactions-enabled="0"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="light"
+          data-lang="en"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async
+        ></script>
+      </section>
+    </article>
+  </main>
+  <footer class="footer">
+    <span>&copy; 2026 Tech101</span> &middot;
+    <a href="https://github.com/17wss" target="_blank" rel="noopener noreferrer">GitHub</a> &middot;
+    <a href="../../post/">Posts</a> &middot;
+    <a href="../../tags/">Tags</a> &middot;
+    <a href="../../index.xml">RSS</a>
+  </footer>
+  <a href="#top" aria-label="Back to top" class="top-link" id="top-link">
+    <svg viewBox="0 0 12 6" aria-hidden="true"><path d="M12 6H0l6-6z" /></svg>
+  </a>
+</body>
+</html>

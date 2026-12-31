@@ -51,6 +51,88 @@
     });
   </script>
   <script defer src="../../site.js"></script>
+  <script defer src="./netwalk-game.js"></script>
+  <style>
+    .nwg-card {
+      max-width: 548px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      background: #fafafa;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      user-select: none;
+    }
+    .nwg-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .nwg-seg {
+      display: inline-flex;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .nwg-seg .nwg-btn {
+      border: 0;
+      border-radius: 0;
+      border-right: 1px solid #cbd5e1;
+    }
+    .nwg-seg .nwg-btn:last-child { border-right: 0; }
+    .nwg-spacer { flex: 1 1 auto; }
+    .nwg-btn {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #334155;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .nwg-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .nwg-btn.active { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    .nwg-btn.nwg-primary { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    .nwg-btn.nwg-primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+    .nwg-stage {
+      display: flex;
+      justify-content: center;
+      margin: 6px 0;
+    }
+    .nwg-canvas {
+      display: block;
+      cursor: pointer;
+      outline: none;
+      touch-action: manipulation;
+    }
+    .nwg-status {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #475569;
+    }
+    .nwg-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 700;
+    }
+    .nwg-badge-err { background: #fee2e2; color: #b91c1c; }
+    .nwg-badge-win { background: #dcfce7; color: #047857; }
+  </style>
 </head>
 <body>
   <header class="header" id="top">
@@ -81,13 +163,13 @@
         <div class="post-meta">
           <time datetime="2026-12-27">Dec 27, 2026</time>
           <span>&middot;</span>
-          <span>8 min read</span><span>&middot;</span><a class="post-source-link" href="../../tags/algorithm/">#Algorithm</a><span>&middot;</span><a class="post-source-link" href="../../tags/c++/">#C++</a>
+          <span>9 min read</span><span>&middot;</span><a class="post-source-link" href="../../tags/algorithm/">#Algorithm</a><span>&middot;</span><a class="post-source-link" href="../../tags/c++/">#C++</a>
         </div>
       </header>
       <nav class="source-toc" aria-label="Table of contents">
         <div class="source-toc-header">
           <span>Sections</span>
-          <span class="source-toc-meta">7 entries</span>
+          <span class="source-toc-meta">8 entries</span>
         </div>
         <ul>
           <li><a href="#introduction-to-netwalk"><code>Introduction to Netwalk</code></a><span class="source-toc-meta">3 subsections &middot; 2 diagrams</span></li>
@@ -95,8 +177,9 @@
           <li><a href="#constraint-propagation"><code>Attempt 2: Human-Style Preprocessing &amp; Constraint Propagation</code></a><span class="source-toc-meta">2 visuals &middot; 1 code block &middot; 1 table</span></li>
           <li><a href="#problem-loops-and-islands"><code>Problem 1 &rarr; Solution: Global Loops &amp; Dead Islands</code></a><span class="source-toc-meta">1 diagram &middot; 1 table</span></li>
           <li><a href="#problem-isolated-pockets"><code>Problem 2 &rarr; Solution: Isolated Unlocked Pockets</code></a><span class="source-toc-meta">1 diagram</span></li>
-          <li><a href="#complete-search"><code>The Fallback Engine: Complete Search</code></a><span class="source-toc-meta">1 animation &middot; 1 table</span></li>
-          <li><a href="#final-performance"><code>Final Performance</code></a><span class="source-toc-meta">1 table</span></li>
+          <li><a href="#complete-search"><code>The Fallback Engine: Complete Search</code></a><span class="source-toc-meta">1 animation</span></li>
+          <li><a href="#what-makes-a-board-hard"><code>What Makes a Board Hard? (Tile Ratios)</code></a><span class="source-toc-meta">1 table</span></li>
+          <li><a href="#final-performance"><code>Final Performance</code></a><span class="source-toc-meta">3 tables</span></li>
         </ul>
       </nav>
       <div class="post-content">
@@ -104,10 +187,8 @@
 <p>One quick <code>5&times;5</code> board turned into <code>9&times;9</code>, then wrapping boards, and before long I was hooked. Playing Netwalk inside MobaXterm is deceptively addictive: a few rotations light up half the screen in bright cyan, until a single misplaced elbow traps you in a red loop. Eventually, curiosity won over manual clicking, and I set out to build a solver&mdash;and later a 100% unique-puzzle generator&mdash;fast enough to crush million-cell boards in milliseconds.</p>
 
 <figure>
-  <video src="./netwalk-demo.mp4" width="384" controls autoplay loop muted playsinline>
-    Your browser does not support embedded video. <a href="./netwalk-demo.mp4">Download the Netwalk gameplay demo</a>.
-  </video>
-  <figcaption>Playing a classic 5&times;5 Netwalk puzzle in the MobaXterm-style GUI: click tiles to rotate wires 90&deg; until every terminal lights up cyan from the central black server.</figcaption>
+  <div id="netwalk-playable"></div>
+  <figcaption>Play a live MobaXterm-style Netwalk puzzle right here: rotate wires 90&deg; until every terminal lights up cyan from the central black server with zero red loops.</figcaption>
 </figure>
 
 <h2 id="introduction-to-netwalk">Introduction to Netwalk</h2>
@@ -115,13 +196,14 @@
 
 <h3 id="the-goal">The Goal</h3>
 <p>Every tile on the board can be rotated 90&deg; in place&mdash;left-click rotates counterclockwise, right-click rotates clockwise, and middle-click (or Space) locks a tile once you are certain of its orientation. You never move tiles across the grid; you only rotate them.</p>
-<p>The puzzle is solved when power flows from the central server to every single tile under three strict rules:</p>
+<p>The puzzle is solved when power flows from the central server to every single tile under four strict rules:</p>
 <ol>
 <li><strong>Full connectivity:</strong> Every cable and every terminal computer (the blue squares, which turn bright cyan once powered) must connect back to the central black server in one unified network.</li>
 <li><strong>No loose ends:</strong> Every open wire port must meet a matching port on the adjacent tile&mdash;never pointing into an empty side or an outer wall.</li>
 <li><strong>No loops:</strong> Closed cycles are forbidden. In MobaXterm&rsquo;s GUI, any set of wires forming a loop immediately turns <strong>red</strong> as a warning.</li>
+<li><strong>Unique solution:</strong> Matching MobaXterm&rsquo;s default <em>Ensure unique solution</em> mode, every valid puzzle has <strong>only one valid solution</strong>&mdash;no ambiguous flips where two different tile arrangements both win.</li>
 </ol>
-<p>In graph-theory terms, rotating the tiles into a valid solution is equivalent to forming a single <strong>spanning tree</strong> over all $N = W \cdot H$ cells of the grid: connected, acyclic, with exactly $N - 1$ active edges.</p>
+<p>In graph-theory terms, solving the puzzle means finding the <strong>unique spanning tree</strong> over all $N = W \cdot H$ cells of the grid: connected, acyclic, with exactly $N - 1$ active edges.</p>
 
 <h3 id="types-of-wires">Types of Wires</h3>
 <p>Each tile has a fixed shape determined by its number of ports (degree) and how many distinct 90&deg; orientations it can take:</p>
@@ -806,138 +888,214 @@ $$2^{N} \le C \le 4^{N}$$
 </table>
 
 <h2 id="problem-isolated-pockets">Problem 2: Isolated Unlocked Pockets</h2>
-<p>Even with instant DSU loop detection and Pin-Aware Pruning, small interior clusters still survive unlocked. Inspecting real boards after Solution 1 reveals two distinct reasons why single-tile rules stall:</p>
-<ul>
-<li><strong>Symmetric alternating pockets (multi-solution boards):</strong> The most common pattern on random grids is a $2 \times 2$ checkerboard of two 1-way pins and two T-junctions whose outward ports are already locked (and its larger even-length ring generalizations of 6 or 8 tiles). As shown below, pairing the internal edges horizontally (<strong>Option A</strong>) or vertically (<strong>Option B</strong>) is 100% loop-free, island-free, and externally identical&mdash;so no single-tile rule can ever eliminate either rotation.</li>
-<li><strong>Multi-step coupled pockets (even on strictly unique boards):</strong> By default, MobaXterm&rsquo;s generator (<em>Ensure unique solution</em>) eliminates symmetric multi-solution traps so every preset board has only one valid answer. Even then, an interior cluster of 10&ndash;20 tiles can survive 1-step DSU and Pin pruning because every individual rotation looks locally valid one step ahead; a contradiction only surfaces after chaining 3&ndash;4 linked tiles together.</li>
-</ul>
+<p>Even with instant DSU loop detection, Pin-Aware Pruning, and Rule 4 guaranteeing a <strong>single unique solution</strong>, small interior clusters of 4&ndash;20 tiles still survive unlocked. Why do single-tile rules stall when only one answer exists?</p>
+<p>Because domino propagation and DSU/Pin pruning only look <strong>one tile ahead</strong>. Inside an isolated pocket surrounded by locked pipes, every individual tile&rsquo;s remaining rotations can look completely valid on their own&mdash;neither creates an immediate red loop nor an immediate dead island in a single step. The contradiction only surfaces after chaining <strong>several linked tiles together</strong>: choosing the wrong orientation on one tile looks fine at Step 1, then forces neighboring tiles into a red loop two or three steps later.</p>
 
 <figure>
-  <svg viewBox="0 0 640 202" width="640" height="202" role="img" aria-label="A 2x2 Pin-T checkerboard pocket showing Option A horizontal pairing and Option B vertical pairing, both loop-free and externally identical" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 640 206" width="640" height="206" role="img" aria-label="A real 8-tile unlocked pocket from a unique 30x30 board: 1-step rules stall, Branch A chains into a 2x2 red loop and fails, while Branch B yields the unique valid loop-free completion" xmlns="http://www.w3.org/2000/svg">
     <style>
-      .k-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
-      .k-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #6c6c6c; text-anchor: middle; }
-      .k-lock { fill: #c8f5cc; stroke: #9a9a9a; stroke-width: 1.2; }
-      .k-open { fill: #fef08a; stroke: #9a9a9a; stroke-width: 1.2; }
-      .k-wout { stroke: #000000; stroke-width: 7; stroke-linecap: butt; }
-      .k-wcyan { stroke: #00ffff; stroke-width: 4.5; stroke-linecap: butt; }
-      .k-dash { stroke: #6b7280; stroke-width: 3; stroke-dasharray: 4 3; stroke-linecap: butt; }
-      .k-sep { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; fill: #6c6c6c; text-anchor: middle; }
+      .u-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12.5px; font-weight: 700; fill: #1e1e1e; text-anchor: middle; }
+      .u-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; fill: #6c6c6c; text-anchor: middle; }
+      .u-lock { fill: #c8f5cc; stroke: #9a9a9a; stroke-width: 1; }
+      .u-open { fill: #fef08a; stroke: #9a9a9a; stroke-width: 1; }
+      .u-fail { fill: #fee2e2; stroke: #dc2626; stroke-width: 1.1; }
+      .u-wout { stroke: #000000; stroke-width: 6.2; stroke-linecap: butt; }
+      .u-wcyan { stroke: #00ffff; stroke-width: 4.0; stroke-linecap: butt; }
+      .u-wred { stroke: #ef4444; stroke-width: 4.2; stroke-linecap: butt; }
+      .u-dash { stroke: #6b7280; stroke-width: 2.4; stroke-dasharray: 4 3; stroke-linecap: butt; }
+      .u-sep { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 700; fill: #6c6c6c; text-anchor: middle; }
     </style>
 
-    <!-- Panel 1: Unresolved 2x2 Pin-T Pocket -->
-    <g transform="translate(68, 50)">
-      <text class="k-title" x="44" y="-26">2&times;2 Pin&ndash;T Pocket</text>
-      <!-- 2x2 cells (44px each = 88x88) -->
-      <rect class="k-open" x="0" y="0" width="44" height="44" />
-      <rect class="k-open" x="44" y="0" width="44" height="44" />
-      <rect class="k-open" x="0" y="44" width="44" height="44" />
-      <rect class="k-open" x="44" y="44" width="44" height="44" />
+    <!-- Panel 1: 8-Tile Unlocked Pocket (2x4, S=36 -> 144x72) -->
+    <g transform="translate(26, 52)">
+      <text class="u-title" x="72" y="-26">8-Tile Unlocked Pocket</text>
+      <rect class="u-open" x="0" y="0" width="36" height="36" />
+      <rect class="u-open" x="36" y="0" width="36" height="36" />
+      <rect class="u-open" x="72" y="0" width="36" height="36" />
+      <rect class="u-open" x="108" y="0" width="36" height="36" />
+      <rect class="u-open" x="0" y="36" width="36" height="36" />
+      <rect class="u-open" x="36" y="36" width="36" height="36" />
+      <rect class="u-open" x="72" y="36" width="36" height="36" />
+      <rect class="u-open" x="108" y="36" width="36" height="36" />
 
-      <!-- Locked external stubs on Top-Right T (U, R) and Bottom-Left T (L, D) -->
-      <line class="k-wout" x1="66" y1="-14" x2="66" y2="25.5" />
-      <line class="k-wout" x1="62.5" y1="22" x2="102" y2="22" />
-      <line class="k-wcyan" x1="66" y1="-14" x2="66" y2="24.25" />
-      <line class="k-wcyan" x1="63.75" y1="22" x2="102" y2="22" />
+      <!-- External locked cyan stubs -->
+      <line class="u-wout" x1="18" y1="18" x2="18" y2="-11" />
+      <line class="u-wout" x1="18" y1="18" x2="-11" y2="18" />
+      <line class="u-wout" x1="18" y1="54" x2="-11" y2="54" />
+      <line class="u-wout" x1="18" y1="54" x2="18" y2="83" />
+      <line class="u-wout" x1="54" y1="54" x2="54" y2="83" />
+      <line class="u-wout" x1="126" y1="54" x2="155" y2="54" />
+      <line class="u-wout" x1="126" y1="54" x2="126" y2="83" />
+      <!-- Fixed internal vertical edges col 1 & col 2 -->
+      <line class="u-wout" x1="54" y1="18" x2="54" y2="54" />
+      <line class="u-wout" x1="90" y1="18" x2="90" y2="54" />
 
-      <line class="k-wout" x1="-14" y1="66" x2="25.5" y2="66" />
-      <line class="k-wout" x1="22" y1="62.5" x2="22" y2="102" />
-      <line class="k-wcyan" x1="-14" y1="66" x2="24.25" y2="66" />
-      <line class="k-wcyan" x1="22" y1="63.75" x2="22" y2="102" />
+      <line class="u-wcyan" x1="18" y1="18" x2="18" y2="-11" />
+      <line class="u-wcyan" x1="18" y1="18" x2="-11" y2="18" />
+      <line class="u-wcyan" x1="18" y1="54" x2="-11" y2="54" />
+      <line class="u-wcyan" x1="18" y1="54" x2="18" y2="83" />
+      <line class="u-wcyan" x1="54" y1="54" x2="54" y2="83" />
+      <line class="u-wcyan" x1="126" y1="54" x2="155" y2="54" />
+      <line class="u-wcyan" x1="126" y1="54" x2="126" y2="83" />
+      <line class="u-wcyan" x1="54" y1="18" x2="54" y2="54" />
+      <line class="u-wcyan" x1="90" y1="18" x2="90" y2="54" />
 
-      <!-- Dashed ambiguous internal edges -->
-      <line class="k-dash" x1="22" y1="22" x2="66" y2="22" />
-      <line class="k-dash" x1="22" y1="66" x2="66" y2="66" />
-      <line class="k-dash" x1="22" y1="22" x2="22" y2="66" />
-      <line class="k-dash" x1="66" y1="22" x2="66" y2="66" />
+      <!-- Undecided dashed internal edges -->
+      <line class="u-dash" x1="18" y1="18" x2="126" y2="18" />
+      <line class="u-dash" x1="18" y1="54" x2="126" y2="54" />
+      <line class="u-dash" x1="18" y1="18" x2="18" y2="54" />
+      <line class="u-dash" x1="126" y1="18" x2="126" y2="54" />
 
-      <!-- Two diagonal Pins (blue = undecided) -->
-      <rect x="12" y="12" width="20" height="20" fill="#2563eb" stroke="#000000" stroke-width="1.3" />
-      <rect x="56" y="56" width="20" height="20" fill="#2563eb" stroke="#000000" stroke-width="1.3" />
+      <!-- Undecided blue pin at (0,3) -->
+      <rect x="118" y="10" width="16" height="16" fill="#2563eb" stroke="#000000" stroke-width="1.2" />
 
-      <text class="k-sub" x="44" y="124">Each tile has 2 choices</text>
-      <text class="k-sub" x="44" y="139">single-tile rules stall</text>
+      <text class="u-sub" x="72" y="108">Each tile has 2 choices</text>
+      <text class="u-sub" x="72" y="123">1-step rules stall</text>
     </g>
 
     <!-- Arrow 1 -> 2 -->
-    <g transform="translate(192, 94)">
-      <line x1="0" y1="0" x2="44" y2="0" stroke="#1e1e1e" stroke-width="1.8" />
-      <polygon points="44,-4.5 53,0 44,4.5" fill="#1e1e1e" />
+    <g transform="translate(190, 88)">
+      <line x1="0" y1="0" x2="26" y2="0" stroke="#1e1e1e" stroke-width="1.6" />
+      <polygon points="26,-4 34,0 26,4" fill="#1e1e1e" />
     </g>
 
-    <!-- Panel 2: Option A (Horizontal Pairing) -->
-    <g transform="translate(276, 50)">
-      <text class="k-title" x="44" y="-26">Option A: Horizontal</text>
-      <rect class="k-lock" x="0" y="0" width="44" height="44" />
-      <rect class="k-lock" x="44" y="0" width="44" height="44" />
-      <rect class="k-lock" x="0" y="44" width="44" height="44" />
-      <rect class="k-lock" x="44" y="44" width="44" height="44" />
+    <!-- Panel 2: Branch A -> 2x2 Red Loop (Invalid) -->
+    <g transform="translate(246, 52)">
+      <text class="u-title" x="72" y="-26" fill="#b91c1c">Branch A: Red Loop (&times;)</text>
+      <rect class="u-open" x="0" y="0" width="36" height="36" />
+      <rect class="u-fail" x="36" y="0" width="36" height="36" />
+      <rect class="u-fail" x="72" y="0" width="36" height="36" />
+      <rect class="u-open" x="108" y="0" width="36" height="36" />
+      <rect class="u-open" x="0" y="36" width="36" height="36" />
+      <rect class="u-fail" x="36" y="36" width="36" height="36" />
+      <rect class="u-fail" x="72" y="36" width="36" height="36" />
+      <rect class="u-open" x="108" y="36" width="36" height="36" />
 
-      <!-- Top horizontal pair + outward U, R -->
-      <line class="k-wout" x1="22" y1="22" x2="102" y2="22" />
-      <line class="k-wout" x1="66" y1="-14" x2="66" y2="25.5" />
-      <line class="k-wcyan" x1="22" y1="22" x2="102" y2="22" />
-      <line class="k-wcyan" x1="66" y1="-14" x2="66" y2="24.25" />
+      <line class="u-wout" x1="18" y1="18" x2="18" y2="-11" />
+      <line class="u-wout" x1="18" y1="18" x2="-11" y2="18" />
+      <line class="u-wout" x1="18" y1="18" x2="18" y2="36" />
+      <line class="u-wout" x1="54" y1="18" x2="72" y2="18" />
+      <line class="u-wout" x1="54" y1="18" x2="54" y2="36" />
+      <line class="u-wout" x1="90" y1="18" x2="72" y2="18" />
+      <line class="u-wout" x1="90" y1="18" x2="90" y2="36" />
+      <line class="u-wout" x1="126" y1="18" x2="126" y2="36" />
+      <line class="u-wout" x1="18" y1="54" x2="18" y2="36" />
+      <line class="u-wout" x1="18" y1="54" x2="-11" y2="54" />
+      <line class="u-wout" x1="18" y1="54" x2="18" y2="83" />
+      <line class="u-wout" x1="54" y1="54" x2="72" y2="54" />
+      <line class="u-wout" x1="54" y1="54" x2="54" y2="36" />
+      <line class="u-wout" x1="54" y1="54" x2="54" y2="83" />
+      <line class="u-wout" x1="90" y1="54" x2="90" y2="36" />
+      <line class="u-wout" x1="90" y1="54" x2="72" y2="54" />
+      <line class="u-wout" x1="126" y1="54" x2="155" y2="54" />
+      <line class="u-wout" x1="126" y1="54" x2="126" y2="36" />
+      <line class="u-wout" x1="126" y1="54" x2="126" y2="83" />
+      <line class="u-wcyan" x1="18" y1="18" x2="18" y2="-11" />
+      <line class="u-wcyan" x1="18" y1="18" x2="-11" y2="18" />
+      <line class="u-wcyan" x1="18" y1="18" x2="18" y2="36" />
+      <line class="u-wred" x1="54" y1="18" x2="72" y2="18" />
+      <line class="u-wred" x1="54" y1="18" x2="54" y2="36" />
+      <line class="u-wred" x1="90" y1="18" x2="72" y2="18" />
+      <line class="u-wred" x1="90" y1="18" x2="90" y2="36" />
+      <line class="u-wcyan" x1="126" y1="18" x2="126" y2="36" />
+      <line class="u-wcyan" x1="18" y1="54" x2="18" y2="36" />
+      <line class="u-wcyan" x1="18" y1="54" x2="-11" y2="54" />
+      <line class="u-wcyan" x1="18" y1="54" x2="18" y2="83" />
+      <line class="u-wred" x1="54" y1="54" x2="72" y2="54" />
+      <line class="u-wred" x1="54" y1="54" x2="54" y2="36" />
+      <line class="u-wcyan" x1="54" y1="54" x2="54" y2="83" />
+      <line class="u-wred" x1="90" y1="54" x2="90" y2="36" />
+      <line class="u-wred" x1="90" y1="54" x2="72" y2="54" />
+      <line class="u-wcyan" x1="126" y1="54" x2="155" y2="54" />
+      <line class="u-wcyan" x1="126" y1="54" x2="126" y2="36" />
+      <line class="u-wcyan" x1="126" y1="54" x2="126" y2="83" />
+      <circle cx="18" cy="18" r="2.1" fill="#00ffff" />
+      <circle cx="54" cy="18" r="2.1" fill="#ef4444" />
+      <circle cx="90" cy="18" r="2.1" fill="#ef4444" />
+      <rect x="118" y="10" width="16" height="16" fill="#00ffff" stroke="#000000" stroke-width="1.2" />
+      <circle cx="18" cy="54" r="2.1" fill="#00ffff" />
+      <circle cx="54" cy="54" r="2.1" fill="#ef4444" />
+      <circle cx="90" cy="54" r="2.1" fill="#ef4444" />
+      <circle cx="126" cy="54" r="2.1" fill="#00ffff" />
 
-      <!-- Bottom horizontal pair + outward L, D -->
-      <line class="k-wout" x1="-14" y1="66" x2="66" y2="66" />
-      <line class="k-wout" x1="22" y1="62.5" x2="22" y2="102" />
-      <line class="k-wcyan" x1="-14" y1="66" x2="66" y2="66" />
-      <line class="k-wcyan" x1="22" y1="63.75" x2="22" y2="102" />
-
-      <!-- Powered cyan Pins -->
-      <rect x="12" y="12" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.3" />
-      <rect x="56" y="56" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.3" />
-
-      <text class="k-sub" x="44" y="124">Valid &amp; loop-free</text>
-      <text class="k-sub" x="44" y="139">same external wiring</text>
+      <text class="u-sub" x="72" y="108" fill="#b91c1c">Forces 2&times;2 red loop</text>
+      <text class="u-sub" x="72" y="123">ruled out locally</text>
     </g>
 
-    <!-- "or" label between Panel 2 and 3 -->
-    <text class="k-sep" x="424" y="98">or</text>
+    <text class="u-sep" x="428" y="92">vs.</text>
 
-    <!-- Panel 3: Option B (Vertical Pairing) -->
-    <g transform="translate(484, 50)">
-      <text class="k-title" x="44" y="-26">Option B: Vertical</text>
-      <rect class="k-lock" x="0" y="0" width="44" height="44" />
-      <rect class="k-lock" x="44" y="0" width="44" height="44" />
-      <rect class="k-lock" x="0" y="44" width="44" height="44" />
-      <rect class="k-lock" x="44" y="44" width="44" height="44" />
+    <!-- Panel 3: Branch B -> Unique Valid Completion -->
+    <g transform="translate(466, 52)">
+      <text class="u-title" x="72" y="-26" fill="#047857">Branch B: Unique (&check;)</text>
+      <rect class="u-lock" x="0" y="0" width="36" height="36" />
+      <rect class="u-lock" x="36" y="0" width="36" height="36" />
+      <rect class="u-lock" x="72" y="0" width="36" height="36" />
+      <rect class="u-lock" x="108" y="0" width="36" height="36" />
+      <rect class="u-lock" x="0" y="36" width="36" height="36" />
+      <rect class="u-lock" x="36" y="36" width="36" height="36" />
+      <rect class="u-lock" x="72" y="36" width="36" height="36" />
+      <rect class="u-lock" x="108" y="36" width="36" height="36" />
 
-      <!-- Left vertical pair + outward L, D -->
-      <line class="k-wout" x1="22" y1="22" x2="22" y2="102" />
-      <line class="k-wout" x1="-14" y1="66" x2="25.5" y2="66" />
-      <line class="k-wcyan" x1="22" y1="22" x2="22" y2="102" />
-      <line class="k-wcyan" x1="-14" y1="66" x2="24.25" y2="66" />
+      <line class="u-wout" x1="18" y1="18" x2="36" y2="18" />
+      <line class="u-wout" x1="18" y1="18" x2="18" y2="-11" />
+      <line class="u-wout" x1="18" y1="18" x2="-11" y2="18" />
+      <line class="u-wout" x1="54" y1="18" x2="36" y2="18" />
+      <line class="u-wout" x1="54" y1="18" x2="54" y2="36" />
+      <line class="u-wout" x1="90" y1="18" x2="108" y2="18" />
+      <line class="u-wout" x1="90" y1="18" x2="90" y2="36" />
+      <line class="u-wout" x1="126" y1="18" x2="108" y2="18" />
+      <line class="u-wout" x1="18" y1="54" x2="36" y2="54" />
+      <line class="u-wout" x1="18" y1="54" x2="-11" y2="54" />
+      <line class="u-wout" x1="18" y1="54" x2="18" y2="83" />
+      <line class="u-wout" x1="54" y1="54" x2="54" y2="36" />
+      <line class="u-wout" x1="54" y1="54" x2="36" y2="54" />
+      <line class="u-wout" x1="54" y1="54" x2="54" y2="83" />
+      <line class="u-wout" x1="90" y1="54" x2="108" y2="54" />
+      <line class="u-wout" x1="90" y1="54" x2="90" y2="36" />
+      <line class="u-wout" x1="126" y1="54" x2="155" y2="54" />
+      <line class="u-wout" x1="126" y1="54" x2="108" y2="54" />
+      <line class="u-wout" x1="126" y1="54" x2="126" y2="83" />
+      <line class="u-wcyan" x1="18" y1="18" x2="36" y2="18" />
+      <line class="u-wcyan" x1="18" y1="18" x2="18" y2="-11" />
+      <line class="u-wcyan" x1="18" y1="18" x2="-11" y2="18" />
+      <line class="u-wcyan" x1="54" y1="18" x2="36" y2="18" />
+      <line class="u-wcyan" x1="54" y1="18" x2="54" y2="36" />
+      <line class="u-wcyan" x1="90" y1="18" x2="108" y2="18" />
+      <line class="u-wcyan" x1="90" y1="18" x2="90" y2="36" />
+      <line class="u-wcyan" x1="126" y1="18" x2="108" y2="18" />
+      <line class="u-wcyan" x1="18" y1="54" x2="36" y2="54" />
+      <line class="u-wcyan" x1="18" y1="54" x2="-11" y2="54" />
+      <line class="u-wcyan" x1="18" y1="54" x2="18" y2="83" />
+      <line class="u-wcyan" x1="54" y1="54" x2="54" y2="36" />
+      <line class="u-wcyan" x1="54" y1="54" x2="36" y2="54" />
+      <line class="u-wcyan" x1="54" y1="54" x2="54" y2="83" />
+      <line class="u-wcyan" x1="90" y1="54" x2="108" y2="54" />
+      <line class="u-wcyan" x1="90" y1="54" x2="90" y2="36" />
+      <line class="u-wcyan" x1="126" y1="54" x2="155" y2="54" />
+      <line class="u-wcyan" x1="126" y1="54" x2="108" y2="54" />
+      <line class="u-wcyan" x1="126" y1="54" x2="126" y2="83" />
+      <circle cx="18" cy="18" r="2.1" fill="#00ffff" />
+      <circle cx="54" cy="18" r="2.1" fill="#00ffff" />
+      <circle cx="90" cy="18" r="2.1" fill="#00ffff" />
+      <rect x="118" y="10" width="16" height="16" fill="#00ffff" stroke="#000000" stroke-width="1.2" />
+      <circle cx="18" cy="54" r="2.1" fill="#00ffff" />
+      <circle cx="54" cy="54" r="2.1" fill="#00ffff" />
+      <circle cx="90" cy="54" r="2.1" fill="#00ffff" />
+      <circle cx="126" cy="54" r="2.1" fill="#00ffff" />
 
-      <!-- Right vertical pair + outward U, R -->
-      <line class="k-wout" x1="66" y1="-14" x2="66" y2="66" />
-      <line class="k-wout" x1="62.5" y1="22" x2="102" y2="22" />
-      <line class="k-wcyan" x1="66" y1="-14" x2="66" y2="66" />
-      <line class="k-wcyan" x1="63.75" y1="22" x2="102" y2="22" />
-
-      <!-- Powered cyan Pins -->
-      <rect x="12" y="12" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.3" />
-      <rect x="56" y="56" width="20" height="20" fill="#00ffff" stroke="#000000" stroke-width="1.3" />
-
-      <text class="k-sub" x="44" y="124">Also valid &amp; loop-free</text>
-      <text class="k-sub" x="44" y="139">externally identical</text>
+      <text class="u-sub" x="72" y="108" fill="#047857">Loop-free &amp; valid</text>
+      <text class="u-sub" x="72" y="123">locked permanently</text>
     </g>
   </svg>
-  <figcaption>A real 2&times;2 Pin&ndash;T checkerboard pocket: Option A (horizontal) and Option B (vertical) satisfy every rule and present the exact same connections to the outside world.</figcaption>
+  <figcaption>A real 8-tile unlocked pocket from a strictly unique 30&times;30 board: 1-step rules stall, Branch A looks locally valid at first before forcing a 2&times;2 red loop in the center, and Branch B leaves the single unique completion.</figcaption>
 </figure>
 
 <h3>Solution: Independent Pocket Decomposition</h3>
-<p>Notice how MobaXterm judges victory: it never compares your board against a hidden answer key&mdash;<strong>any</strong> valid spanning tree (all tiles powered, no loose ends, no red loops) wins. That means solving each small pocket locally handles <em>both</em> cases in one pass:</p>
+<p>Instead of letting global search branch across dozens of unrelated pockets at once, we resolve each isolated cluster locally:</p>
 <ul>
 <li><strong>Step 1 &mdash; Split into pockets:</strong> Group the remaining unlocked tiles into spatially separate pockets and sort them from smallest to largest.</li>
-<li><strong>Step 2 &mdash; Solve each pocket locally:</strong> Run a tiny local search strictly inside one pocket at a time without touching the rest of the board.</li>
-<li><strong>Step 3 &mdash; Lock permanently:</strong>
-  <ul>
-    <li>On a <strong>strictly unique board</strong> (MobaXterm&rsquo;s default), local search rules out the multi-step dead ends and leaves <strong>one unique local completion</strong>&mdash;lock it permanently.</li>
-    <li>On a <strong>multi-solution board</strong> (such as a $2 \times 2$ Pin&ndash;T flip), if every valid local completion connects its surrounding groups to the rest of the board in the exact same way, pick one and lock it permanently so global backtracking never multiplies across independent pockets.</li>
-  </ul>
-</li>
+<li><strong>Step 2 &mdash; Explore each pocket locally:</strong> Run a tiny multi-step local search strictly inside one pocket at a time without touching the rest of the board.</li>
+<li><strong>Step 3 &mdash; Eliminate dead ends and lock:</strong> Local search rules out every multi-step branch that eventually triggers a red loop or dead island, leaving the <strong>one unique valid completion</strong>&mdash;lock every tile in the pocket permanently before moving to the next one.</li>
 </ul>
 
 <h2 id="complete-search">The Fallback Engine: Complete Search</h2>
@@ -959,8 +1117,84 @@ $$2^{N} \le C \le 4^{N}$$
 <h4>Why Luby Restarts Matter</h4>
 <p>In backtracking search, one unlucky guess near the top of the tree can trap DFS inside a massive dead subtree&mdash;a classic <em>heavy-tailed</em> slowdown. Instead of giving up never (hanging indefinitely) or using a fixed cutoff (which might be too short to ever finish a genuinely deep board), <strong>Luby restarts</strong> schedule backtrack budgets using the universal sequence $1, 1, 2, 1, 1, 2, 4, 1, 1, 2, 1, 1, 2, 4, 8, \dots$ multiplied by a base unit. The frequent short runs quickly abort bad branches so conflict focus and shaving can reshape the search, while the exponentially growing peaks still guarantee completeness.</p>
 
-<h4>Remaining Unlocked Tiles After Each Stage (10-Board Average)</h4>
-<p>Averaged over <strong>10 standard random boards per size</strong>, shown as <strong>Unwrap / Wrap</strong> percentage of tiles still unlocked after each stage:</p>
+<h2 id="what-makes-a-board-hard">What Makes a Board Hard? (Tile Ratios)</h2>
+<p>Before evaluating final performance, we need to ask: <em>are all Netwalk boards of the same size equally hard?</em> Not even close&mdash;difficulty is heavily governed by the <strong>tile-shape ratios</strong> of the underlying spanning tree.</p>
+<p>In any $N$-cell Netwalk spanning tree (which always has exactly $N - 1$ edges and tile degrees $d \in \{1, 2, 3\}$), let $n_d$ be the number of tiles with degree $d$. Combining the handshaking lemma $n_1 + 2n_2 + 3n_3 = 2(N - 1)$ with the total tile count $n_1 + n_2 + n_3 = N$ eliminates $n_2$ and yields an exact <strong>degree conservation law</strong>:</p>
+$$n_1 = n_3 + 2$$
+<p><strong>Every valid Netwalk board has the exact same number of 1-way pins as T-junctions plus 2.</strong> What <em>can</em> vary dramatically between spanning-tree generators is the balance between <strong>2-state straight pipes</strong>, <strong>4-state elbows</strong>, and <strong>pin/T-junction density</strong>.</p>
+<p>Benchmarking five different spanning-tree generators&mdash;including MobaXterm&rsquo;s own <code>net.c</code> randomized <strong>Edge-Prim</strong> algorithm&mdash;on <code>100&times;100</code> non-wrapping grids (10-board average) shows how strongly tile ratios control difficulty:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Generation Strategy (<code>100&times;100</code>)</th>
+      <th>Pin</th>
+      <th>Straight</th>
+      <th>Elbow</th>
+      <th>T</th>
+      <th>Unlocked After Stage 1</th>
+      <th>Avg. MRV Tiles</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Long-Corridor DFS</strong></td>
+      <td>10.0%</td>
+      <td>30.5%</td>
+      <td>49.5%</td>
+      <td>10.0%</td>
+      <td>0.18%</td>
+      <td>11</td>
+    </tr>
+    <tr>
+      <td><strong>Random Node Frontier</strong> <em>(baseline)</em></td>
+      <td>26.6%</td>
+      <td>25.0%</td>
+      <td>21.8%</td>
+      <td>26.6%</td>
+      <td>1.69%</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td><strong>MobaXterm <code>net.c</code></strong> <em>(Edge-Prim)</em></td>
+      <td>30.5%</td>
+      <td><strong>16.6%</strong></td>
+      <td>22.4%</td>
+      <td>30.5%</td>
+      <td><strong>7.72%</strong></td>
+      <td><strong>109</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Mixed 50/50</strong> <em>(low straight)</em></td>
+      <td>29.8%</td>
+      <td><strong>15.5%</strong></td>
+      <td>24.9%</td>
+      <td>29.8%</td>
+      <td><strong>8.52%</strong></td>
+      <td><strong>81</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Bushy</strong> <em>(high pin / lowest straight)</em></td>
+      <td>38.2%</td>
+      <td><strong>11.3%</strong></td>
+      <td>12.4%</td>
+      <td>38.2%</td>
+      <td><strong>15.62%</strong></td>
+      <td><strong>848</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+<li><strong>2-state straight pipes dominate difficulty:</strong> Straight pipes have only 2 orientations, so learning even one incident edge locks all four sides. Dropping straight pipes from <code>25.0%</code> down to <code>16.6%</code> (MobaXterm <code>net.c</code>) or <code>11.3%</code> (Bushy) inflates unlocked density by <strong>4.5&times;&ndash;9&times;</strong> and pushes hundreds of coupled tiles into MRV search.</li>
+<li><strong>High Pin $\iff$ High T-junction:</strong> By $n_1 = n_3 + 2$, bushy trees pack far more pins and T-junctions together, creating denser interior pockets where multiple tiles must be chained before a contradiction surfaces.</li>
+</ul>
+
+<h2 id="final-performance">Final Performance: Standard vs. Hard Boards Within 30 Seconds</h2>
+<p>With the board distributions defined above, we evaluate the full solver on both the <strong>Random Node Frontier</strong> baseline (up to <code>8000&times;8000</code>) and harder low-straight <strong><code>Mixed 50/50</code></strong> grids (comparable in straight-pipe density to MobaXterm&rsquo;s <code>net.c</code>), averaged over <strong>10 boards per size</strong> under a 30-second per-board cap. <em>(While our <code>5&times;5</code>&ndash;<code>40&times;40</code> benchmarks earlier use strictly unique boards, scaling up to 64 million tiles uses raw spanning trees because verifying uniqueness at that scale is a separate challenge covered in <a href="../netwalk-analysis/#unique-generation">Part 2</a>.)</em></p>
+
+<h3>1. Remaining Unlocked Tiles After Each Stage (Standard Baseline)</h3>
+<p>Shown as <strong>Unwrap / Wrap</strong> percentage of tiles still unlocked after each stage (10-board average):</p>
 
 <table>
   <thead>
@@ -999,29 +1233,29 @@ $$2^{N} \le C \le 4^{N}$$
       <td>98.4% / 98.6%</td>
       <td>6.97% / 7.03%</td>
       <td>1.58% / 1.55%</td>
-      <td>0% / 0.0041%<br /><em>(0 / 41 tiles)</em></td>
+      <td>0% / 0%</td>
     </tr>
     <tr>
       <td><strong><code>2000&times;2000</code></strong></td>
       <td>98.5% / 98.6%</td>
       <td>7.04% / 6.97%</td>
       <td>1.56% / 1.57%</td>
-      <td>0.0016% / &lt;0.0001%<br /><em>(64 / 1 tiles)</em></td>
+      <td>0.0005% / 0%<br /><em>(21.5 / 0 tiles)</em></td>
     </tr>
     <tr>
       <td><strong><code>5000&times;5000</code></strong></td>
       <td>98.6% / 98.6%</td>
       <td>6.99% / 6.96%</td>
       <td>1.57% / 1.57%</td>
-      <td>0.0008% / 0.0007%<br /><em>(190 / 178 tiles)</em></td>
+      <td>0.0008% / 0.0010%<br /><em>(199 / 252 tiles)</em></td>
     </tr>
   </tbody>
 </table>
 
 <p><strong>Why large wrapping boards are barely harder than non-wrapping boards:</strong> At small sizes like <code>10&times;10</code>, outer red walls give non-wrapping boards a dramatic head start&mdash;leaving only <code>4.6%</code> unlocked after domino propagation compared to <code>32.6%</code> when wrapping. As the grid grows to <code>500&times;500</code>&ndash;<code>5000&times;5000</code>, however, the perimeter shrinks relative to total area as $4 / L$&mdash;less than <code>0.08%</code> of a <code>5000&times;5000</code> board. On large grids, almost all domino waves are ignited internally by <strong>adjacent 1-way pins</strong>, a rule that holds identically in both modes. By <code>5000&times;5000</code>, Unwrap and Wrap converge to the exact same unlocked percentages at every stage.</p>
 
-<h2 id="final-performance">Final Performance: How Big Can We Solve Within 30 Seconds?</h2>
-<p>With Naive Backtracking timing out past <code>40&times;40</code> under a 30-second cap, how far can the final solver push within the same 30-second budget? Averaged over <strong>10 random boards per size</strong> (capped at 30 s per board, <strong>10/10 solved with 0 timeouts</strong> up to <code>8000&times;8000</code>), shown as <strong>Unwrap / Wrap</strong> with exact phase breakdown:</p>
+<h3>2. Scaling on Standard Random Boards (<code>5&times;5</code> &rarr; <code>8000&times;8000</code>)</h3>
+<p>With Naive Backtracking timing out past <code>40&times;40</code> under a 30-second cap, the final solver clears <strong>10/10 boards with 0 timeouts</strong> all the way to <code>8000&times;8000</code> (64 million tiles), shown as <strong>Unwrap / Wrap</strong> with exact phase breakdown:</p>
 
 <table>
   <thead>
@@ -1119,6 +1353,55 @@ $$2^{N} \le C \le 4^{N}$$
     </tr>
   </tbody>
 </table>
+
+<h3>3. Stress-Testing on Hard Low-Straight Boards (<code>Mixed 50/50</code>)</h3>
+<p>What happens when we drop straight pipes from <code>25.0%</code> down to <code>15.5%</code>? Across <strong>10 boards per size</strong> (<strong>Unwrap / Wrap</strong>, 10/10 solved with 0 timeouts), Stage 1 leaves ~10&ndash;11% unlocked and tens of thousands of coupled tiles spill into MRV&mdash;where Luby restarts and shaving keep million-cell hard boards under 3 seconds:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Board Size</th>
+      <th>Unlocked After Stage 1</th>
+      <th>Avg. MRV Tiles</th>
+      <th>Avg. Solve Time</th>
+      <th>Max Solve Time</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong><code>100&times;100</code></strong></td>
+      <td>8.77% / 9.37%</td>
+      <td>198 / 187</td>
+      <td>9.05 / 5.93 ms</td>
+      <td>10.1 / 8.7 ms</td>
+    </tr>
+    <tr>
+      <td><strong><code>200&times;200</code></strong></td>
+      <td>9.86% / 9.77%</td>
+      <td>976 / 1,020</td>
+      <td>24.1 / 24.9 ms</td>
+      <td>36.4 / 41.0 ms</td>
+    </tr>
+    <tr>
+      <td><strong><code>500&times;500</code></strong></td>
+      <td>10.63% / 10.97%</td>
+      <td>8,052 / 9,142</td>
+      <td>230 / 219 ms</td>
+      <td>288 / 279 ms</td>
+    </tr>
+    <tr>
+      <td><strong><code>1000&times;1000</code></strong></td>
+      <td><strong>10.90% / 11.07%</strong></td>
+      <td><strong>34,816 / 36,698</strong></td>
+      <td><strong>1.46 / 2.82 s</strong></td>
+      <td>3.38 / 8.50 s</td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+<p><strong>Continue to Part 2:</strong> We just saw standard <code>1000&times;1000</code> boards finish in ~98 ms (and 64 million tiles in 6.8 s), while low-straight <code>Mixed 50/50</code> boards of the exact same size take 15&times;&ndash;29&times; longer (<code>1.46&ndash;2.82 s</code>). Why do different problem sets behave so differently under the exact same solver? Read <a href="../netwalk-analysis/">Part 2: Theoretical Limits and Unique Puzzle Generation &rarr;</a></p>
+</blockquote>
       </div>
 
       <footer class="post-footer">
@@ -1127,6 +1410,7 @@ $$2^{N} \le C \le 4^{N}$$
           <li><a href="../../tags/c++/">C++</a></li>
         </ul>
       <nav class="paginav" aria-label="Post navigation">
+        <a class="prev" href="../netwalk-analysis/"><span class="title">&larr; Newer</span><span class="label">Analyzing Netwalk: Theoretical Limits and Unique Puzzle Generation (Part 2)</span></a>
         <a class="next" href="../llm-attack/"><span class="title">Older &rarr;</span><span class="label">Exploiting Vulnerabilities in Twitch Bots: A Discovery and Technical Analysis</span></a>
       </nav>
       </footer>

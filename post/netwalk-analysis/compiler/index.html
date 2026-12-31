@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>sat_to_netwalk.py &mdash; Planar 1-in-3 SAT to Netwalk Compiler - Tech101</title>
+  <meta name="description" content="Standalone Python compiler translating rectilinear Planar 1-in-3 SAT clauses into playable, degree-3 Netwalk puzzles and MobaXterm Game IDs." />
+  <meta name="author" content="17wss" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="../../../main.min.css" />
+  <link rel="icon" href="../../../favicon.ico" />
+  <link rel="apple-touch-icon" href="../../../apple-touch-icon.png" />
+  <link rel="canonical" href="https://17wss.github.io/post/netwalk-analysis/compiler/" />
+  <script defer src="../../../site.js"></script>
+</head>
+<body>
+  <header class="header" id="top">
+    <nav class="nav" aria-label="Primary">
+      <div class="logo">
+        <a href="../../../">Tech101</a>
+      </div>
+      <ul id="menu">
+        <li><a href="../../../post/"><span class="active">Posts</span></a></li>
+        <li><a href="../../../tags/"><span>Tags</span></a></li>
+        <li><a href="../../../random_post/"><span>Random</span></a></li>
+        <li><a href="../../../index.xml"><span>RSS</span></a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="main">
+    <article class="post-single source-page">
+      <header class="post-header">
+        <div class="source-back-row">
+          <a class="source-back-link" href="../#unique-generation">&larr; Back to Part 2</a>
+          <div class="source-actions">
+            <button type="button" class="source-download-btn" id="copy-source-btn">Copy code</button>
+            <a class="source-download-btn" href="../sat_to_netwalk.py" download="sat_to_netwalk.py">Download .py</a>
+          </div>
+        </div>
+        <h1 class="post-title"><code>sat_to_netwalk.py</code></h1>
+        <div class="post-description">Standalone Python compiler translating rectilinear Planar 1-in-3 SAT clauses into complete, degree-&le;3 Netwalk puzzles, PNG layouts, and MobaXterm Game IDs.</div>
+        <div class="post-meta">
+          <span>Python 3 (standard library; optional Pillow for <code>--png</code>)</span>
+          <span>&middot;</span>
+          <span>1103 lines</span>
+          <span>&middot;</span>
+          <span>56.2 KB</span>
+        </div>
+      </header>
+      <div class="post-content">
+        <h2>Quick Usage</h2>
+        <pre><code># Compile the built-in 5-variable, 4-clause nested formula and print its MobaXterm Game ID
+python3 sat_to_netwalk.py --game-id
+
+# Compile your own rectilinear Planar 1-in-3 SAT clauses and export a visual PNG + matrix
+python3 sat_to_netwalk.py "1in3(x1,x2,x3) &amp; 1in3(~x2,~x3,x4) &amp; 1in3(x1,x3,~x5) &amp; 1in3(x3,~x4,x5)" --game-id --png board.png --out board.txt</code></pre>
+
+        <h2>Full Source (<code>sat_to_netwalk.py</code>)</h2>
+        <pre><code id="compiler-source">#!/usr/bin/env python3
+&quot;&quot;&quot;
+sat_to_netwalk.py — Automated Rectilinear Planar 1-in-3 SAT -&gt; Netwalk Compiler
+===============================================================================
+Compiles an arbitrary rectilinear Planar 1-in-3 SAT formula (clauses of the form
+1in3(l1, l2, l3) with arbitrary positive/negative literals) into a complete,
+playable, degree&lt;=3 Netwalk board via 5 VLSI-style stages:
+
+  1. Formula Parser &amp; Exact SAT Reference Solver
+  2. Rectilinear Planar Channel Router (2-coloring Above/Below spine + nesting layers)
+  3. Standard Cell Placement (VAR, TAP_3WAY, WIRE_H/V, TURN_POS/NEG, CLAUSE_1IN3)
+  4. Power Tree Synthesis (single degree&lt;=3 Server Backbone tree, zero pockets)
+  5. Full Spanning-Tree Verification + High-Res PNG Export (+ optional C++ solver test)
+
+Usage:
+  py -3 tools/sat_to_netwalk.py &quot;1in3(x1,x2,x3) &amp; 1in3(~x1,x3,x4) &amp; 1in3(x2,~x3,x4) &amp; 1in3(x1,~x2,~x4)&quot;
+&quot;&quot;&quot;
+import argparse
+import collections
+import json
+import os
+import random
+import re
+import sys
+
+# =============================================================================
+# 0. NETWALK BITMASK &amp; EXACT STANDARD CELL LIBRARY (ALL DEGREE &lt;= 3)
+# =============================================================================
+# Bitmask convention inside compiler: N=1, E=2, S=4, W=8
+SHAPES = {
+    &#x27;P&#x27;: [1, 2, 4, 8],
+    &#x27;I&#x27;: [5, 10],
+    &#x27;L&#x27;: [3, 6, 12, 9],
+    &#x27;T&#x27;: [7, 14, 13, 11],
+}
+MASK_TO_SHAPE = {m: s for s, ms in SHAPES.items() for m in ms}
+
+# Verified 1-to-1 exact standard cells:
+# 1. VAR_R (3x2): power W(1,0) -&gt; E(0,1)=T / E(2,1)=F
+CELL_VAR_R = [
+    [&#x27;P&#x27;, &#x27;L&#x27;],
+    [&#x27;T&#x27;, &#x27;T&#x27;],
+    [&#x27;P&#x27;, &#x27;L&#x27;],
+]
+
+# 2. WIRE_H (3x2): W(0,0)=T/(2,0)=F -&gt; E(0,1)=T/(2,1)=F
+CELL_WIRE_H = [
+    [&#x27;L&#x27;, &#x27;L&#x27;],
+    [&#x27;I&#x27;, &#x27;I&#x27;],
+    [&#x27;L&#x27;, &#x27;L&#x27;],
+]
+# WIRE_V (2x3, transpose of WIRE_H): N(0,0)=T/(0,2)=F -&gt; S(1,0)=T/(1,2)=F
+CELL_WIRE_V = [[CELL_WIRE_H[c][r] for c in range(3)] for r in range(2)]
+
+# 3. TAP_WEN (4x5): W(0,0)=T/(2,0)=F -&gt; E(0,4)=T/(2,4)=F AND N(0,1)=T/(0,3)=F
+CELL_TAP_WEN = [
+    [&#x27;L&#x27;, &#x27;I&#x27;, &#x27;P&#x27;, &#x27;L&#x27;, &#x27;L&#x27;],
+    [&#x27;T&#x27;, &#x27;T&#x27;, &#x27;I&#x27;, &#x27;T&#x27;, &#x27;T&#x27;],
+    [&#x27;L&#x27;, &#x27;T&#x27;, &#x27;P&#x27;, &#x27;P&#x27;, &#x27;T&#x27;],
+    [&#x27;P&#x27;, &#x27;T&#x27;, &#x27;P&#x27;, &#x27;P&#x27;, &#x27;L&#x27;],
+]
+# TAP_WES (4x5, V-flip of TAP_WEN): W(3,0)=T/(1,0)=F -&gt; E(3,4)=T/(1,4)=F AND S(3,1)=T/(3,3)=F
+# Wait: on our spine, horizontal bus occupies rows (r_bus .. r_bus+2) with T=row0, F=row2!
+# If TAP_WES is V-flip of TAP_WEN placed at (r_bus-1 .. r_bus+2):
+#   its row 1 = r_bus (F!), row 3 = r_bus+2 (T!) -&gt; that&#x27;s INVERTED on W &amp; E, so let&#x27;s keep the bus UNINVERTED
+#   by simply remembering its South tap is (3,1)=F, (3,3)=T (or just placing TAP_WES aligned with rows r_bus..r_bus+2)!
+#   Wait: let&#x27;s check TAP_WEN&#x27;s row indices: W is on rows (0, 2), E is on rows (0, 2), N is on row 0 cols (1, 3).
+#   Its V-flip (TAP_WES_INV) has W on rows (3, 1), E on rows (3, 1), S on row 3 cols (1, 3):
+#   Notice if W(row 1)=T and W(row 3)=F -&gt; then S(3,3)=T and S(3,1)=F, AND E(row 1)=T and E(row 3)=F!
+#   NO INVERSION ON THE MAIN HORIZONTAL BUS AT ALL!! Only South tap has left=F, right=T (exact flip)!
+CELL_TAP_WES = CELL_TAP_WEN[::-1]
+
+# 4. TURN_SE_POS (4x4): S(3,0)=T/(3,2)=F &lt;-&gt; E(0,3)=T/(2,3)=F
+CELL_TURN_SE_POS = [
+    [&#x27;L&#x27;, &#x27;L&#x27;, &#x27;P&#x27;, &#x27;L&#x27;],
+    [&#x27;P&#x27;, &#x27;L&#x27;, &#x27;T&#x27;, &#x27;T&#x27;],
+    [&#x27;P&#x27;, &#x27;L&#x27;, &#x27;L&#x27;, &#x27;T&#x27;],
+    [&#x27;L&#x27;, &#x27;T&#x27;, &#x27;L&#x27;, &#x27;P&#x27;],
+]
+# TURN_SE_NEG (4x4): S(3,0)=T/(3,2)=F &lt;-&gt; E(2,3)=T/(0,3)=F (INVERTING!)
+CELL_TURN_SE_NEG = [
+    [&#x27;P&#x27;, &#x27;L&#x27;, &#x27;P&#x27;, &#x27;L&#x27;],
+    [&#x27;L&#x27;, &#x27;T&#x27;, &#x27;T&#x27;, &#x27;L&#x27;],
+    [&#x27;P&#x27;, &#x27;P&#x27;, &#x27;T&#x27;, &#x27;L&#x27;],
+    [&#x27;L&#x27;, &#x27;I&#x27;, &#x27;T&#x27;, &#x27;L&#x27;],
+]
+
+# Derived 4x4 Turns by exact H/V mirroring:
+#   H-flip of TURN_SE_POS: S(3,3)=T/(3,1)=F &lt;-&gt; W(0,0)=T/(2,0)=F
+#     =&gt; For S(3,1)=T/(3,3)=F &lt;-&gt; W(0,0)=T/(2,0)=F: H-flip of TURN_SE_NEG!
+#     =&gt; For S(3,1)=T/(3,3)=F &lt;-&gt; W(2,0)=T/(0,0)=F: H-flip of TURN_SE_POS!
+CELL_TURN_SW_POS = [row[::-1] for row in CELL_TURN_SE_NEG]  # S(3,1)=T/(3,3)=F &lt;-&gt; W(0,0)=T/(2,0)=F
+CELL_TURN_SW_NEG = [row[::-1] for row in CELL_TURN_SE_POS]  # S(3,1)=T/(3,3)=F &lt;-&gt; W(2,0)=T/(0,0)=F
+
+#   V-flip of TURN_SE_POS: N(0,0)=T/(0,2)=F &lt;-&gt; E(3,3)=T/(1,3)=F
+#     =&gt; For N(0,0)=T/(0,2)=F &lt;-&gt; E(1,3)=T/(3,3)=F: V-flip of TURN_SE_NEG!
+#     =&gt; For N(0,0)=T/(0,2)=F &lt;-&gt; E(3,3)=T/(1,3)=F: V-flip of TURN_SE_POS!
+CELL_TURN_NE_POS = CELL_TURN_SE_NEG[::-1]                   # N(0,0)=T/(0,2)=F &lt;-&gt; E(1,3)=T/(3,3)=F
+CELL_TURN_NE_NEG = CELL_TURN_SE_POS[::-1]                   # N(0,0)=T/(0,2)=F &lt;-&gt; E(3,3)=T/(1,3)=F
+
+#   HV-flip of TURN_SE_POS: N(0,3)=T/(0,1)=F &lt;-&gt; W(3,0)=T/(1,0)=F
+#     =&gt; For N(0,1)=T/(0,3)=F &lt;-&gt; W(1,0)=T/(3,0)=F: HV-flip of TURN_SE_POS!
+#     =&gt; For N(0,1)=T/(0,3)=F &lt;-&gt; W(3,0)=T/(1,0)=F: HV-flip of TURN_SE_NEG!
+CELL_TURN_NW_POS = [row[::-1] for row in CELL_TURN_SE_POS[::-1]]  # N(0,1)=T/(0,3)=F &lt;-&gt; W(1,0)=T/(3,0)=F
+CELL_TURN_NW_NEG = [row[::-1] for row in CELL_TURN_SE_NEG[::-1]]  # N(0,1)=T/(0,3)=F &lt;-&gt; W(3,0)=T/(1,0)=F
+
+# 5. CLAUSE_1IN3 (4x5):
+#   CLAUSE_D:   W(0,0)=T/(2,0)=F, E(0,4)=T/(2,4)=F, S(3,1)=T/(3,3)=F
+#   CLAUSE_D_H: W(0,0)=T/(2,0)=F, E(0,4)=T/(2,4)=F, S(3,3)=T/(3,1)=F  (negates South!)
+#   CLAUSE_U:   W(3,0)=T/(1,0)=F, E(3,4)=T/(1,4)=F, N(0,1)=T/(0,3)=F  (note: row 1 is F, row 3 is T!)
+#   CLAUSE_U_H: W(3,0)=T/(1,0)=F, E(3,4)=T/(1,4)=F, N(0,3)=T/(0,1)=F  (negates North!)
+CELL_CLAUSE_D = [
+    [&#x27;P&#x27;, &#x27;P&#x27;, &#x27;L&#x27;, &#x27;P&#x27;, &#x27;L&#x27;],
+    [&#x27;L&#x27;, &#x27;L&#x27;, &#x27;T&#x27;, &#x27;T&#x27;, &#x27;L&#x27;],
+    [&#x27;I&#x27;, &#x27;T&#x27;, &#x27;L&#x27;, &#x27;I&#x27;, &#x27;P&#x27;],
+    [&#x27;P&#x27;, &#x27;L&#x27;, &#x27;P&#x27;, &#x27;T&#x27;, &#x27;P&#x27;],
+]
+CELL_CLAUSE_D_H = [row[::-1] for row in CELL_CLAUSE_D]
+CELL_CLAUSE_U   = CELL_CLAUSE_D[::-1]
+CELL_CLAUSE_U_H = [row[::-1] for row in CELL_CLAUSE_U]
+
+
+def solve_cell_exact(mat, ports, single_tree=True):
+    &quot;&quot;&quot;Exact local solver for any standard cell (used to synthesize the verified solution).&quot;&quot;&quot;
+    h, w = len(mat), len(mat[0])
+    n = h * w
+    pm = [0] * n
+    for (r, c, b) in ports:
+        pm[r * w + c] |= b
+    dom = []
+    for r in range(h):
+        for c in range(w):
+            u = r * w + c; p = pm[u]
+            opts = [m for m in SHAPES[mat[r][c]]
+                    if (r &gt; 0 or bool(m &amp; 1) == bool(p &amp; 1))
+                    and (r &lt; h - 1 or bool(m &amp; 4) == bool(p &amp; 4))
+                    and (c &gt; 0 or bool(m &amp; 8) == bool(p &amp; 8))
+                    and (c &lt; w - 1 or bool(m &amp; 2) == bool(p &amp; 2))]
+            if not opts:
+                return None
+            dom.append(opts)
+
+    def prop(d):
+        ch = True
+        while ch:
+            ch = False
+            for r in range(h):
+                for c in range(w):
+                    u = r * w + c; o = d[u]
+                    if c + 1 &lt; w:
+                        v = u + 1; vo = d[v]
+                        uh = any(m &amp; 2 for m in o); un = any(not (m &amp; 2) for m in o)
+                        vh = any(m &amp; 8 for m in vo); vn = any(not (m &amp; 8) for m in vo)
+                        if uh and not vh: o = [m for m in o if not (m &amp; 2)]; d[u] = o; ch = True
+                        elif un and not vn: o = [m for m in o if (m &amp; 2)]; d[u] = o; ch = True
+                        if not o: return None
+                        if vh and not uh: vo = [m for m in vo if not (m &amp; 8)]; d[v] = vo; ch = True
+                        elif vn and not un: vo = [m for m in vo if (m &amp; 8)]; d[v] = vo; ch = True
+                        if not vo: return None
+                    if r + 1 &lt; h:
+                        v = u + w; vo = d[v]; o = d[u]
+                        uh = any(m &amp; 4 for m in o); un = any(not (m &amp; 4) for m in o)
+                        vh = any(m &amp; 1 for m in vo); vn = any(not (m &amp; 1) for m in vo)
+                        if uh and not vh: o = [m for m in o if not (m &amp; 4)]; d[u] = o; ch = True
+                        elif un and not vn: o = [m for m in o if (m &amp; 4)]; d[u] = o; ch = True
+                        if not o: return None
+                        if vh and not uh: vo = [m for m in vo if not (m &amp; 1)]; d[v] = vo; ch = True
+                        elif vn and not un: vo = [m for m in vo if (m &amp; 1)]; d[v] = vo; ch = True
+                        if not vo: return None
+        return d
+
+    def ok_tree(d):
+        tot = n if single_tree else n + 1
+        par = list(range(tot))
+        def find(x):
+            while par[x] != x: par[x] = par[par[x]]; x = par[x]
+            return x
+        e = 0
+        for r in range(h):
+            for c in range(w):
+                u = r * w + c; m = d[u][0]
+                if c + 1 &lt; w and (m &amp; 2):
+                    ra, rb = find(u), find(u + 1)
+                    if ra == rb: return False
+                    par[ra] = rb; e += 1
+                if r + 1 &lt; h and (m &amp; 4):
+                    ra, rb = find(u), find(u + w)
+                    if ra == rb: return False
+                    par[ra] = rb; e += 1
+        if not single_tree:
+            for (r, c, b) in ports:
+                ra, rb = find(r * w + c), find(n)
+                if ra == rb: return False
+                par[ra] = rb; e += 1
+        return e == tot - 1
+
+    def bt(d):
+        d = prop(d)
+        if d is None: return None
+        best = -1; bl = 99
+        for i in range(n):
+            l = len(d[i])
+            if 1 &lt; l &lt; bl: bl = l; best = i
+        if best == -1:
+            return [[d[r * w + c][0] for c in range(w)] for r in range(h)] if ok_tree(d) else None
+        for m in d[best]:
+            nd = d[:]; nd[best] = [m]
+            res = bt(nd)
+            if res is not None: return res
+        return None
+
+    return bt(dom)
+
+
+# =============================================================================
+# 1. FORMULA PARSER &amp; EXACT 1-IN-3 SAT SOLVER
+# =============================================================================
+def parse_formula(expr):
+    &quot;&quot;&quot;
+    Parse formulas like:
+      1in3(x1, x2, x3) &amp; 1in3(~x1, x3, x4) &amp; 1in3(x2, ~x3, x4)
+    Returns (var_list, clauses) where each clause is [(var_name, is_neg), ...].
+    &quot;&quot;&quot;
+    raw_clauses = re.findall(r&#x27;(?:1in3|1-in-3)?\s*\(([^)]+)\)&#x27;, expr)
+    if not raw_clauses:
+        raise ValueError(f&quot;Could not parse any clauses from: {expr}&quot;)
+    var_order = []
+    seen = set()
+    clauses = []
+    for rc in raw_clauses:
+        lits = []
+        for tok in re.split(r&#x27;[,|∨\s]+&#x27;, rc.strip()):
+            if not tok:
+                continue
+            neg = False
+            while tok and tok[0] in &#x27;~!-¬&#x27;:
+                neg = not neg
+                tok = tok[1:]
+            if not tok:
+                continue
+            if tok not in seen:
+                seen.add(tok)
+                var_order.append(tok)
+            lits.append((tok, neg))
+        if len(lits) != 3:
+            raise ValueError(f&quot;Each 1-in-3 clause must have 3 literals, got {lits}&quot;)
+        if len({v for v, _ in lits}) != 3:
+            raise ValueError(f&quot;Clause {lits} repeats a variable&quot;)
+        clauses.append(lits)
+    return var_order, clauses
+
+
+def solve_1in3_sat(var_order, clauses):
+    &quot;&quot;&quot;Find a satisfying assignment (and count all solutions if &lt;= 2^20) via backtracking.&quot;&quot;&quot;
+    n = len(var_order)
+    v2i = {v: i for i, v in enumerate(var_order)}
+    idx_clauses = [[(v2i[v], neg) for v, neg in cl] for cl in clauses]
+    val = [None] * n
+    sols = []
+
+    def bt(k):
+        if len(sols) &gt;= 64:
+            return
+        # Prune violated clauses
+        for cl in idx_clauses:
+            t_cnt = 0; u_cnt = 0
+            for vi, neg in cl:
+                if val[vi] is None: u_cnt += 1
+                elif (val[vi] ^ int(neg)) == 1: t_cnt += 1
+            if t_cnt &gt; 1 or (t_cnt == 0 and u_cnt == 0):
+                return
+        if k == n:
+            sols.append({var_order[i]: val[i] for i in range(n)})
+            return
+        for v in (1, 0):
+            val[k] = v
+            bt(k + 1)
+        val[k] = None
+
+    bt(0)
+    return sols
+
+
+# =============================================================================
+# 2. RECTILINEAR PLANAR CHANNEL ROUTER (ABOVE / BELOW SPINE + NESTING LAYERS)
+# =============================================================================
+def route_planar_clauses(var_order, clauses):
+    &quot;&quot;&quot;
+    Order literals of each clause by spine position (a &lt; b &lt; c), 2-color the
+    crossing conflict graph into ABOVE vs BELOW spine, and assign non-crossing
+    nesting layers (layer 0 closest to spine, layer 1 arches over layer 0, ...).
+    &quot;&quot;&quot;
+    v2i = {v: i for i, v in enumerate(var_order)}
+    ordered = []
+    for cid, cl in enumerate(clauses):
+        s_cl = sorted(cl, key=lambda x: v2i[x[0]])
+        a, b, c = v2i[s_cl[0][0]], v2i[s_cl[1][0]], v2i[s_cl[2][0]]
+        ordered.append((cid, s_cl, (a, b, c)))
+
+    m = len(ordered)
+    # Two clauses on the SAME side conflict (cannot nest without crossing) iff:
+    #   - their intervals [a1, c1] and [a2, c2] strictly interleave (a1 &lt; a2 &lt; c1 &lt; c2), OR
+    #   - one encloses the other [a1 &lt;= a2, c2 &lt;= c1] AND outer&#x27;s middle b1 lies strictly inside (a2, c2)!
+    #     (Wait: if b1 == a2 or b1 == c2, they share a variable -&gt; they STILL nest cleanly because taps on that
+    #      variable are ordered: outer tap sits outside inner tap!)
+    def conflicts(i, j):
+        a1, b1, c1 = ordered[i][2]
+        a2, b2, c2 = ordered[j][2]
+        if a1 &gt; a2 or (a1 == a2 and c1 &lt; c2):
+            a1, b1, c1, a2, b2, c2 = a2, b2, c2, a1, b1, c1
+        # Disjoint or touching at endpoint (c1 &lt;= a2): NO conflict!
+        if c1 &lt;= a2:
+            return False
+        # Strictly interleaving (a1 &lt; a2 &lt; c1 &lt; c2): CONFLICT!
+        if a1 &lt; a2 &lt; c1 &lt; c2:
+            return True
+        # Identical span (a1 == a2 and c1 == c2): outer can enclose inner iff outer&#x27;s b != inner&#x27;s b?
+        # Even if b1 == b2, inner&#x27;s b sits on one tap and outer&#x27;s b would have to cross inner&#x27;s roof!
+        if a1 == a2 and c1 == c2:
+            return True
+        # Nested (a1 &lt;= a2 and c2 &lt;= c1): conflicts iff outer&#x27;s middle leg b1 falls strictly inside (a2, c2)
+        # (it would pierce right through inner clause&#x27;s horizontal arch!)
+        if a2 &lt; b1 &lt; c2:
+            return True
+        return False
+
+    adj = [[] for _ in range(m)]
+    for i in range(m):
+        for j in range(i + 1, m):
+            if conflicts(i, j):
+                adj[i].append(j)
+                adj[j].append(i)
+
+    # 2-color into ABOVE (0) and BELOW (1)
+    side = [-1] * m
+    for start in range(m):
+        if side[start] != -1:
+            continue
+        side[start] = 0
+        q = collections.deque([start])
+        while q:
+            u = q.popleft()
+            for v in adj[u]:
+                if side[v] == -1:
+                    side[v] = 1 - side[u]
+                    q.append(v)
+                elif side[v] == side[u]:
+                    raise ValueError(
+                        f&quot;Formula is NOT rectilinear-planar in variable order {var_order}: &quot;
+                        f&quot;odd conflict cycle involving C{u+1} and C{v+1}!&quot;
+                    )
+
+    # Assign nesting layers on each side (innermost = layer 0, enclosing = max(inner)+1)
+    layer = [0] * m
+    for s_val in (0, 1):
+        idxs = [i for i in range(m) if side[i] == s_val]
+        # Sort by span length ascending (c - a)
+        idxs.sort(key=lambda i: (ordered[i][2][2] - ordered[i][2][0], ordered[i][2][0]))
+        for i in idxs:
+            a1, b1, c1 = ordered[i][2]
+            lv = 0
+            for j in idxs:
+                if j == i:
+                    continue
+                a2, b2, c2 = ordered[j][2]
+                # If j is enclosed by i (a1 &lt;= a2 and c2 &lt;= c1) or overlaps interval [a1, c1]
+                if not (c2 &lt;= a1 or c1 &lt;= a2):
+                    if (c2 - a2) &lt; (c1 - a1):
+                        lv = max(lv, layer[j] + 1)
+            layer[i] = lv
+
+    return ordered, side, layer
+
+
+# =============================================================================
+# 3. PLACE &amp; ROUTE COMPILER (RECTILINEAR CHANNELS -&gt; 100% VALID NETWALK GRID)
+# =============================================================================
+def compile_formula_to_netwalk(var_order, clauses, ref_assign, seed=0):
+    ordered, side, layer = route_planar_clauses(var_order, clauses)
+    v2i = {v: i for i, v in enumerate(var_order)}
+    n_vars = len(var_order)
+
+    # Step 3a: For each variable x_i, collect all taps (clause_idx, role &#x27;L&#x27;/&#x27;M&#x27;/&#x27;R&#x27;, side 0/1, layer)
+    # and sort them left-to-right so NO vertical risers ever cross!
+    # Planar non-crossing tap order on variable x_i for side s:
+    #   - Right-leg (&#x27;R&#x27;, arriving from left) clauses ordered by layer DESCENDING (outermost arch leftmost!)
+    #   - Middle-leg (&#x27;M&#x27;) clauses ordered by layer (at most one per side without crossing, or by span)
+    #   - Left-leg (&#x27;L&#x27;, departing to right) clauses ordered by layer ASCENDING (innermost arch leftmost, outermost rightmost!)
+    # Wait: verify! If outer clause C_out covers [a, c] and inner clause C_in covers [a, c&#x27;] (c&#x27; &lt; c),
+    # on variable `a`, BOTH have role &#x27;L&#x27;: C_out is HIGHER (larger layer) and must wrap OUTSIDE C_in -&gt; so C_out MUST be LEFTMOST!
+    # CHECK THAT!
+    #   Role &#x27;L&#x27; (wire goes UP then RIGHT): higher layer wraps OVER lower layer -&gt; higher layer goes LEFTMOST!
+    #   Role &#x27;R&#x27; (wire goes UP then LEFT):  higher layer wraps OVER lower layer -&gt; higher layer goes RIGHTMOST!
+    #   Role &#x27;M&#x27; (goes straight UP to clause centered at b):
+    #     - Any &#x27;L&#x27; clause starting at b goes right (so lies to the RIGHT of a clause ending at b!)
+    #     - Any &#x27;R&#x27; clause ending at b lies to the LEFT!
+    #     - Therefore exact non-crossing left-to-right order on variable x_i is:
+    #         1) role &#x27;R&#x27;, sorted by layer ASCENDING (wait: inner &#x27;R&#x27; ends closer to center, outer &#x27;R&#x27; wraps outside -&gt; outer &#x27;R&#x27; is RIGHTMOST! Yes: layer ASCENDING!)
+    #         Wait: let&#x27;s trace carefully!
+    #         Suppose C_in = [x1, x2, x3] (layer 0) and C_out = [x0, x1, x3] (layer 1):
+    #           At x3 (BOTH are role &#x27;R&#x27;, going UP then LEFT!):
+    #           C_in (layer 0) goes UP then turns LEFT at y=layer0.
+    #           C_out (layer 1) goes UP past layer0, then turns LEFT at y=layer1.
+    #           If C_out is to the RIGHT of C_in on x3, C_out rises cleanly to the right of C_in and arches OVER it — ZERO CROSSING!!
+    #           Whereas if C_out were to the LEFT of C_in, C_in&#x27;s horizontal arm going LEFT would smash right into C_out&#x27;s vertical riser!!
+    #         So:
+    #           - role &#x27;R&#x27; (goes UP then LEFT):  lower layer LEFT, higher layer RIGHT -&gt; sort by (0, +layer)
+    #           - role &#x27;M&#x27; (goes straight UP):    sits between &#x27;R&#x27; and &#x27;L&#x27; -&gt; sort by (1, 0)
+    #           - role &#x27;L&#x27; (goes UP then RIGHT):  higher layer LEFT, lower layer RIGHT -&gt; sort by (2, -layer)
+    #   CHECK THAT WITH C_in=[x1,x2,x3] (layer 0) and C_out=[x1,x3,x4] (layer 1) at x1 (both &#x27;L&#x27;):
+    #     C_out (layer 1) has (2, -1) -&gt; LEFT of C_in (2, 0)! C_out rises to the left of C_in, arches OVER C_in to the right — ZERO CROSSING!!
+    #   CHECK WHEN ONE CLAUSE HAS &#x27;R&#x27; AND ANOTHER HAS &#x27;M&#x27; AT THE SAME x_i:
+    #     &#x27;R&#x27; arrives from the left (so sits LEFT of &#x27;M&#x27;) -&gt; (0, +layer) &lt; (1, 0) — ZERO CROSSING!!
+    #   CHECK WHEN ONE CLAUSE HAS &#x27;M&#x27; AND ANOTHER HAS &#x27;L&#x27; AT THE SAME x_i:
+    #     &#x27;L&#x27; departs to the right (so sits RIGHT of &#x27;M&#x27;) -&gt; (1, 0) &lt; (2, -layer) — ZERO CROSSING!!
+
+    var_taps = [[] for _ in range(n_vars)]
+    for idx, (cid, s_cl, (a, b, c)) in enumerate(ordered):
+        s_val = side[idx]
+        lv = layer[idx]
+        var_taps[a].append({&#x27;cid&#x27;: idx, &#x27;role&#x27;: &#x27;L&#x27;, &#x27;side&#x27;: s_val, &#x27;layer&#x27;: lv, &#x27;neg&#x27;: s_cl[0][1]})
+        var_taps[b].append({&#x27;cid&#x27;: idx, &#x27;role&#x27;: &#x27;M&#x27;, &#x27;side&#x27;: s_val, &#x27;layer&#x27;: lv, &#x27;neg&#x27;: s_cl[1][1]})
+        var_taps[c].append({&#x27;cid&#x27;: idx, &#x27;role&#x27;: &#x27;R&#x27;, &#x27;side&#x27;: s_val, &#x27;layer&#x27;: lv, &#x27;neg&#x27;: s_cl[2][1]})
+
+    def tap_sort_key(t):
+        # Note: ABOVE (side=0) and BELOW (side=1) taps don&#x27;t cross each other vertically,
+        # so we can group them cleanly by role order so both sides stay 100% non-crossing!
+        r = t[&#x27;role&#x27;]
+        if r == &#x27;R&#x27;: return (0, t[&#x27;layer&#x27;], t[&#x27;side&#x27;])
+        if r == &#x27;M&#x27;: return (1, t[&#x27;side&#x27;], t[&#x27;layer&#x27;])
+        return (2, -t[&#x27;layer&#x27;], t[&#x27;side&#x27;])
+
+    for i in range(n_vars):
+        var_taps[i].sort(key=tap_sort_key)
+
+    # Step 3b: Assign EVEN-aligned horizontal coordinates for every variable bus &amp; every tap!
+    # Every tap gets a 3-col vertical riser track [c_t .. c_t+2] with c_t EVEN!
+    # Spacing between consecutive taps on the same variable bus:
+    #   - Each TAP_WEN/TAP_WES is 4x5 (width 5): its West enters col c_in, North/South tap exits at (c_in+1 .. c_in+3), East exits at c_in+4!
+    #   - Wait: width 5 is ODD! Adding 1 WIRE_H (width 2) makes 7 (still odd), adding 0 makes 5 -&gt; so consecutive taps step by:
+    #     TAP(5) + WIRE_H(2) = 7? Wait: if we want c_t to be ANY integer and still guarantee EVEN horizontal spans
+    #     between TURN and CLAUSE, check the horizontal span formula!
+    #     For Clause C_k (width 5, centered at middle tap c_M: clause cols = [c_M-1 .. c_M+3]):
+    #       - Left TURN (4x4) sits at [c_L .. c_L+3] (South port at (3,0)=c_L, (3,2)=c_L+2; East exits at c_L+3)
+    #         Horizontal span between Left TURN and Clause = (c_M - 1) - (c_L + 4) = c_M - c_L - 5!
+    #         For this span to be EVEN (&gt;= 0), we need (c_M - c_L) to be ODD (and &gt;= 5)!
+    #       - Right TURN (4x4) sits at [c_R-1 .. c_R+2] (South port at (3,1)=c_R, (3,3)=c_R+2; West exits at c_R-1)
+    #         Horizontal span between Clause and Right TURN = (c_R - 1) - (c_M + 4) = c_R - c_M - 5!
+    #         For this span to be EVEN (&gt;= 0), we need (c_R - c_M) to be ODD (and &gt;= 5)!
+    #   HOLD EVERYTHING!! CHECK THAT PARITY CONDITION:
+    #     - We need (c_M - c_L) ODD  =&gt; c_L and c_M have OPPOSITE parity!
+    #     - We need (c_R - c_M) ODD  =&gt; c_R and c_M have OPPOSITE parity!
+    #     - Wait: what if variable x2 is &#x27;M&#x27; in C1 and &#x27;L&#x27; in C2?! Then its two taps on x2 need DIFFERENT parities!
+    #     - AND BECAUSE TAP_WEN HAS WIDTH 5 (ODD!!), EVERY CONSECUTIVE TAP ON THE SAME VARIABLE BUS AUTOMATICALLY FLIPS PARITY,
+    #       OR WE CAN INSERT A 1-COL SHIFT? No, WIRE_H has width 2 (preserves parity), TAP has width 5 (flips parity)!
+    #     - EVEN SIMPLER: Since we ALSO have `INV_H` (3x3, ODD width 3!!), ANY horizontal arm of ODD length &gt;= 3
+    #       can be filled by `INV_H` (3) + `WIRE_H`s AND we simply flip `TURN_POS &lt;-&gt; TURN_NEG` to cancel `INV_H`&#x27;s inversion!!
+    #
+    #   *** MIND BLOWN!! READ THAT AGAIN!! ***
+    #   For ANY horizontal span `dist &gt;= 4` (OR `dist in {0, 2, 3, 4, 5, 6, ...}` — EVERY integer &gt;= 2!!):
+    #     - If `dist` is EVEN (`0, 2, 4, 6...`): fill with `WIRE_H` x (dist // 2)  -&gt; 0 inversions!
+    #     - If `dist` is ODD  (`3, 5, 7...`):    fill with `INV_H` (3) + `WIRE_H` x ((dist - 3) // 2) -&gt; 1 inversion (absorbed by flipping TURN_POS &lt;-&gt; TURN_NEG!!)!
+    #   SO **ZERO PARITY CONSTRAINTS EXIST ON HORIZONTAL SPANS &gt;= 2!!** EVERY INTEGER DISTANCE &gt;= 2 WORKS!!
+
+    CELL_INV_H = [
+        [&#x27;L&#x27;, &#x27;P&#x27;, &#x27;L&#x27;],
+        [&#x27;T&#x27;, &#x27;I&#x27;, &#x27;T&#x27;],
+        [&#x27;L&#x27;, &#x27;P&#x27;, &#x27;L&#x27;],
+    ]
+
+    # Spacing along spine:
+    #   Each variable x_i starts at col `var_c0[i]` with VAR_R (width 2: cols c0..c0+1),
+    #   followed by taps separated by pitch 9 (TAP width 5 + 2 WIRE_H width 4 = 9 cols per tap -&gt; huge clean clearance &gt;= 4 cols between ANY two turns/clauses!),
+    #   plus a 4-col open Server Backbone gap between adjacent variable buses!
+    TAP_PITCH = 9
+    VAR_GAP = 4
+
+    cur_c = 4  # leave cols 0..3 for Left Server Spine &amp; power feeder!
+    var_c0 = []
+    for i in range(n_vars):
+        var_c0.append(cur_c)
+        k = len(var_taps[i])
+        if k == 0:
+            # Unused variable (still place VAR_R + cap? Better: every var in formula has k &gt;= 1)
+            cur_c += 6
+            continue
+        # VAR_R occupies [cur_c .. cur_c+1], then tap t occupies [cur_c + 2 + t*TAP_PITCH .. ]
+        # Tap t&#x27;s vertical track cols are:
+        #   For tap t &lt; k-1 (TAP_WEN / TAP_WES at c_tap = cur_c + 2 + t*TAP_PITCH):
+        #     vertical exit cols = (c_tap + 1, c_tap + 3) =&gt; track_c = c_tap + 1!
+        #   For last tap t == k-1 (4x4 TURN at c_tap = cur_c + 2 + t*TAP_PITCH):
+        #     vertical exit cols = (c_tap + 1, c_tap + 3) =&gt; track_c = c_tap + 1! (EXACT SAME OFFSET +1!!)
+        for t_idx, t in enumerate(var_taps[i]):
+            t[&#x27;c_box&#x27;] = cur_c + 2 + t_idx * TAP_PITCH
+            t[&#x27;c_trk&#x27;] = t[&#x27;c_box&#x27;] + 1  # track occupies [c_trk .. c_trk+2], ports at c_trk &amp; c_trk+2
+        # End of last tap box (width 4 or 5)
+        cur_c = cur_c + 2 + (k - 1) * TAP_PITCH + 5 + VAR_GAP
+
+    W_GRID = cur_c + 2  # right margin for Server Backbone
+
+    # Step 3c: Vertical row coordinates!
+    #   Spine horizontal bus sits at rows [r_bus .. r_bus+2] (3 rows tall; TAP_WEN uses [r_bus .. r_bus+3], TAP_WES uses [r_bus-1 .. r_bus+2] -&gt; spine band is [r_bus-1 .. r_bus+3], height 5!).
+    #   Above spine (side=0): layer L sits at r_cl = r_bus - 7 - L * 8  (pitch 8: EVEN vertical risers, plenty of room!)
+    #     Check vertical distance from TAP_WEN North exit (row r_bus) up to Clause/Turn South entry (row r_cl + 3):
+    #     V-span = r_bus - (r_cl + 4) = 3 + L * 8 -&gt; wait: 3 is ODD! Make r_cl = r_bus - 8 - L * 8 -&gt; V-span = 4 + L * 8 (EVEN!!)!
+    #     Check! For L=0: r_cl = r_bus - 8, Clause occupies [r_bus-8 .. r_bus-5], South port at r_bus-5;
+    #       Vertical wire occupies [r_bus-4 .. r_bus-1] = height 4 = 2 x WIRE_V (EVEN!!)!
+    #       Wait: TAP_WES (for a BELOW tap on the same bus) uses row r_bus-1! No problem — TAP_WES only occupies its OWN columns, NEVER a North tap&#x27;s columns!
+    #   Below spine (side=1): layer L sits at r_cl = r_bus + 7 + L * 8!
+    #     Check vertical distance from TAP_WES South exit (row r_bus+2) down to Clause/Turn North entry (row r_cl):
+    #     V-span = r_cl - (r_bus + 3) = 4 + L * 8 (EVEN!!)!
+    #     For L=0: r_cl = r_bus + 7, Clause occupies [r_bus+7 .. r_bus+10], North port at r_bus+7;
+    #       Vertical wire occupies [r_bus+3 .. r_bus+6] = height 4 = 2 x WIRE_V (EVEN!!)!
+
+    max_above = max([layer[i] for i in range(len(ordered)) if side[i] == 0], default=-1)
+    max_below = max([layer[i] for i in range(len(ordered)) if side[i] == 1], default=-1)
+
+    top_margin = 3
+    r_bus = top_margin + (max_above + 1) * 8
+    bot_extent = r_bus + 3 + (max_below + 1) * 8 + 3
+    H_GRID = bot_extent + 3
+
+    # Grid state
+    grid_shape = [[None] * W_GRID for _ in range(H_GRID)]
+    sol_mask   = [[0] * W_GRID for _ in range(H_GRID)]
+    owner      = [[None] * W_GRID for _ in range(H_GRID)]
+    kind_map   = [[&#x27;BB&#x27;] * W_GRID for _ in range(H_GRID)]
+    boxes      = []
+    power_edges = []
+
+    def place_solved(name, kind, mat, r0, c0, ports, single_tree=True):
+        h, w = len(mat), len(mat[0])
+        cell_sol = solve_cell_exact(mat, ports, single_tree=single_tree)
+        assert cell_sol is not None, f&quot;Cell {name} ({kind}) at {(r0,c0)} failed with ports={ports}&quot;
+        for dr in range(h):
+            for dc in range(w):
+                rr, cc = r0 + dr, c0 + dc
+                assert 0 &lt;= rr &lt; H_GRID and 0 &lt;= cc &lt; W_GRID, f&quot;Out of bounds {(rr,cc)} for {name}&quot;
+                assert owner[rr][cc] is None, f&quot;Overlap at {(rr,cc)}: {name} over {owner[rr][cc]}&quot;
+                grid_shape[rr][cc] = mat[dr][dc]
+                sol_mask[rr][cc] = cell_sol[dr][dc]
+                owner[rr][cc] = name
+                kind_map[rr][cc] = kind
+        boxes.append((name, kind, r0, c0, h, w))
+
+    # Helper to route horizontal wire from (r0, c_start) to (r0, c_end_excl), carrying bit `val` (0/1 on rows r0/r0+2):
+    # Returns whether an extra INV_H was inserted (so caller knows if bit was flipped!)
+    def route_horiz(prefix, r0, c_start, c_end_excl, val_in, invert_end):
+        dist = c_end_excl - c_start
+        assert dist &gt;= 0 and dist != 1, f&quot;Invalid horizontal wire dist={dist} for {prefix}&quot;
+        cur = c_start
+        v = val_in
+        if dist % 2 == 1:
+            # Place 3x3 INV_H first!
+            place_solved(f&quot;{prefix}_inv&quot;, &#x27;WIRE&#x27;, CELL_INV_H, r0, cur,
+                         [(0,0,8) if v else (2,0,8), (2,2,2) if v else (0,2,2)], True)
+            v = 1 - v
+            cur += 3
+        k = 0
+        while cur &lt; c_end_excl:
+            place_solved(f&quot;{prefix}_h{k}&quot;, &#x27;WIRE&#x27;, CELL_WIRE_H, r0, cur,
+                         [(0,0,8) if v else (2,0,8), (0,1,2) if v else (2,1,2)], True)
+            cur += 2; k += 1
+        return v
+
+    # Helper to route vertical wire from r_start to r_end_excl on cols [c_trk .. c_trk+2], carrying bit `val` (left=1, right=0):
+    def route_vert(prefix, r_start, r_end_excl, c_trk, val_left):
+        dist = r_end_excl - r_start
+        assert dist &gt;= 0 and dist % 2 == 0, f&quot;Invalid vertical wire dist={dist} for {prefix}&quot;
+        cur = r_start
+        k = 0
+        while cur &lt; r_end_excl:
+            place_solved(f&quot;{prefix}_v{k}&quot;, &#x27;WIRE&#x27;, CELL_WIRE_V, cur, c_trk,
+                         [(0,0,1) if val_left else (0,2,1), (1,0,4) if val_left else (1,2,4)], True)
+            cur += 2; k += 1
+
+    # Step 3d: Place all Variable Buses along the spine!
+    # Track the exact polarity (val_left: 1 if left col c_trk is active, 0 if right col c_trk+2 is active)
+    # exiting each tap!
+    for i, vname in enumerate(var_order):
+        val = ref_assign[vname]
+        c0 = var_c0[i]
+        taps = var_taps[i]
+        # Place VAR_R at (r_bus, c0) — power enters West at (r_bus+1, c0) from (r_bus+1, c0-1)!
+        place_solved(vname, &#x27;VAR&#x27;, CELL_VAR_R, r_bus, c0,
+                     [(1,0,8), (0,1,2) if val else (2,1,2)], True)
+        power_edges.append(((r_bus + 1, c0 - 1), (r_bus + 1, c0)))
+
+        # Place each tap along the horizontal bus
+        for t_idx, t in enumerate(taps):
+            c_box = t[&#x27;c_box&#x27;]
+            is_last = (t_idx == len(taps) - 1)
+            # Connect from previous tap end to c_box with WIRE_H
+            if t_idx &gt; 0:
+                prev_end = taps[t_idx - 1][&#x27;c_box&#x27;] + 5
+                route_horiz(f&quot;{vname}_bus{t_idx}&quot;, r_bus, prev_end, c_box, val, False)
+
+            if not is_last:
+                if t[&#x27;side&#x27;] == 0:  # ABOVE -&gt; TAP_WEN at (r_bus, c_box)
+                    # W(0,0)=T/(2,0)=F -&gt; E(0,4)=T/(2,4)=F &amp; N(0,1)=T/(0,3)=F
+                    place_solved(f&quot;{vname}_tap{t_idx}&quot;, &#x27;SPLIT&#x27;, CELL_TAP_WEN, r_bus, c_box,
+                                 [(0,0,8) if val else (2,0,8),
+                                  (0,4,2) if val else (2,4,2),
+                                  (0,1,1) if val else (0,3,1)], True)
+                    t[&#x27;r_exit&#x27;] = r_bus       # vertical wire starts ABOVE r_bus (i.e. ends at r_bus)
+                    t[&#x27;val_left&#x27;] = val       # left col c_trk is active iff val == 1
+                else:               # BELOW -&gt; TAP_WES at (r_bus-1, c_box)
+                    # W(1,0)=T/(3,0)=F -&gt; E(1,4)=T/(3,4)=F &amp; S(3,3)=T/(3,1)=F!
+                    # (Notice S left=(3,1) is active when val==0, right=(3,3) is active when val==1 -&gt; val_left = 1 - val!)
+                    place_solved(f&quot;{vname}_tap{t_idx}&quot;, &#x27;SPLIT&#x27;, CELL_TAP_WES, r_bus - 1, c_box,
+                                 [(1,0,8) if val else (3,0,8),
+                                  (1,4,2) if val else (3,4,2),
+                                  (3,3,4) if val else (3,1,4)], True)
+                    t[&#x27;r_exit&#x27;] = r_bus + 3   # vertical wire starts at r_bus + 3
+                    t[&#x27;val_left&#x27;] = 1 - val   # left col c_trk is active iff val == 0!
+            else:
+                # Last tap: cap the bus with a 4x4 Turn!
+                if t[&#x27;side&#x27;] == 0:  # W -&gt; N using CELL_TURN_NW_POS at (r_bus-1, c_box)
+                    # CELL_TURN_NW_POS: W(1,0)=T/(3,0)=F &lt;-&gt; N(0,1)=T/(0,3)=F -&gt; placed at r_bus-1, row 1 is r_bus (T!), row 3 is r_bus+2 (F!)
+                    # Wait: N exits at row r_bus-1 (1 row higher than r_bus)! That&#x27;s ODD relative to r_bus!
+                    # Solution: use TAP_WEN? No, TAP_WEN has East port! Instead, check TURN_WN_4x4 at r_bus?
+                    # Wait: CELL_TURN_NW_POS has height 4, W on rows (1,3), N on row 0 -&gt; N exits at r_bus-1.
+                    # Wait: what about CELL_TURN_SW_POS? W on rows (0,2), S on row 3 -&gt; placed at r_bus, S exits at r_bus+3!
+                    # AHA! Look at CELL_TURN_SW_POS (rows r_bus..r_bus+3): W(0,0)=T/(2,0)=F, S(3,1)=T/(3,3)=F -&gt; exits row r_bus+3 (EXACTLY r_bus+3, matching TAP_WES!!)!
+                    # And for ABOVE, place CELL_TURN_NW_POS at (r_bus-1, c_box) -&gt; N exits at r_bus-1?
+                    # Wait: r_bus-1 to r_cl+4 is ODD! We can either add a 2-row drop? No, simply place a 3x3 INV_V?
+                    # EVEN CLEANER: check if we use CELL_TURN_NW_POS (N exits r_bus-1) + 3x3 INV_V (height 3 -&gt; 1+3=4, EVEN!!) OR just check!
+                    # WAIT A SECOND! Look at V-span for ABOVE:
+                    #   TAP_WEN exits N at row r_bus -&gt; vertical wire occupies [r_cl+4 .. r_bus-1] = height (r_bus - r_cl - 4) = 4 + 8*L (EVEN).
+                    #   CELL_TURN_NW_POS at r_bus-1 exits N at row r_bus-1 -&gt; vertical wire occupies [r_cl+4 .. r_bus-2] = height (3 + 8*L) (ODD!).
+                    #   AND 3 + 8*L = 3 (for INV_V!) + 8*L (for WIRE_V!) -&gt; ALWAYS &gt;= 3 AND ODD!!
+                    #   So on the last ABOVE tap, we simply insert 1 `INV_V` (3x3) right above `CELL_TURN_NW_POS` — AND flip `val_left`!!
+                    place_solved(f&quot;{vname}_end&quot;, &#x27;TURN&#x27;, CELL_TURN_NW_POS, r_bus - 1, c_box,
+                                 [(1,0,8) if val else (3,0,8), (0,1,1) if val else (0,3,1)], True)
+                    # Insert 3x3 INV_V right above (rows r_bus-4 .. r_bus-2) so wire ends at r_bus-4 (EVEN distance to r_cl+4!)
+                    CELL_INV_V = [[CELL_INV_H[c][r] for c in range(3)] for r in range(3)]
+                    place_solved(f&quot;{vname}_end_inv&quot;, &#x27;WIRE&#x27;, CELL_INV_V, r_bus - 4, c_box + 1,
+                                 [(2,0,4) if val else (2,2,4), (0,2,1) if val else (0,0,1)], True)
+                    t[&#x27;r_exit&#x27;] = r_bus - 4
+                    t[&#x27;val_left&#x27;] = 1 - val
+                else:               # W -&gt; S using CELL_TURN_SW_POS at (r_bus, c_box)
+                    # W(0,0)=T/(2,0)=F &lt;-&gt; S(3,1)=T/(3,3)=F -&gt; exits S at row r_bus+3 (EXACTLY matching TAP_WES!)
+                    place_solved(f&quot;{vname}_end&quot;, &#x27;TURN&#x27;, CELL_TURN_SW_POS, r_bus, c_box,
+                                 [(0,0,8) if val else (2,0,8), (3,1,4) if val else (3,3,4)], True)
+                    t[&#x27;r_exit&#x27;] = r_bus + 4   # Wait: cell occupies [r_bus .. r_bus+3], so wire below starts at r_bus+4!
+                    # Wait: TAP_WES occupied [r_bus-1 .. r_bus+2], so wire below started at r_bus+3!
+                    # For CELL_TURN_SW_POS, wire below starts at r_bus+4 -&gt; dist to r_cl = (r_bus+7+8L) - (r_bus+4) = 3 + 8L (ODD!)
+                    # Insert 3x3 INV_V right below (rows r_bus+4 .. r_bus+6) -&gt; wire starts at r_bus+7 (EVEN distance to r_cl!!)!
+                    CELL_INV_V = [[CELL_INV_H[c][r] for c in range(3)] for r in range(3)]
+                    place_solved(f&quot;{vname}_end_inv&quot;, &#x27;WIRE&#x27;, CELL_INV_V, r_bus + 4, c_box + 1,
+                                 [(0,0,1) if val else (0,2,1), (2,2,4) if val else (2,0,4)], True)
+                    t[&#x27;r_exit&#x27;] = r_bus + 7
+                    t[&#x27;val_left&#x27;] = 1 - val
+
+    # Step 3e: Place all Clauses, Turns, and connecting Wires!
+    # Map (clause_idx, role) -&gt; tap info
+    cl_taps = collections.defaultdict(dict)
+    for i in range(n_vars):
+        for t in var_taps[i]:
+            cl_taps[t[&#x27;cid&#x27;]][t[&#x27;role&#x27;]] = t
+
+    for idx, (cid, s_cl, (a, b, c)) in enumerate(ordered):
+        s_val = side[idx]
+        lv = layer[idx]
+        tL, tM, tR = cl_taps[idx][&#x27;L&#x27;], cl_taps[idx][&#x27;M&#x27;], cl_taps[idx][&#x27;R&#x27;]
+        cname = f&quot;C{cid + 1}&quot;
+
+        # True literal values entering Clause (must sum to 1!)
+        litL = ref_assign[s_cl[0][0]] ^ int(s_cl[0][1])
+        litM = ref_assign[s_cl[1][0]] ^ int(s_cl[1][1])
+        litR = ref_assign[s_cl[2][0]] ^ int(s_cl[2][1])
+        assert litL + litM + litR == 1
+
+        c_cl = tM[&#x27;c_trk&#x27;] - 1  # Clause (width 5) occupies [c_cl .. c_cl+4], middle port at (c_cl+1, c_cl+3) = (c_trk, c_trk+2)!
+
+        if s_val == 0:  # ABOVE spine
+            r_cl = r_bus - 8 - lv * 8  # Clause (4x5) occupies [r_cl .. r_cl+3], W/E ports at rows (r_cl, r_cl+2)
+            # 1) Middle vertical wire: from r_cl+4 down to tM[&#x27;r_exit&#x27;]
+            route_vert(f&quot;{cname}_M&quot;, r_cl + 4, tM[&#x27;r_exit&#x27;], tM[&#x27;c_trk&#x27;], tM[&#x27;val_left&#x27;])
+            # Middle literal enters Clause South: active at left (3,1) iff tM[&#x27;val_left&#x27;]==1!
+            # We want active at Clause&#x27;s TRUE port iff litM == 1!
+            # Normal CLAUSE_D has TRUE at (3,1) (left); mirrored CLAUSE_D_H has TRUE at (3,3) (right)!
+            want_left_true = (tM[&#x27;val_left&#x27;] == litM)
+            cl_mat = CELL_CLAUSE_D if want_left_true else CELL_CLAUSE_D_H
+            place_solved(cname, &#x27;CLAUSE&#x27;, cl_mat, r_cl, c_cl,
+                         [(0,0,8) if litL else (2,0,8),
+                          (0,4,2) if litR else (2,4,2),
+                          (3,1,4) if tM[&#x27;val_left&#x27;] else (3,3,4)], single_tree=False)
+
+            # 2) Left leg: vertical riser up to Left Turn at (r_cl, tL[&#x27;c_trk&#x27;]), then horizontal to Clause West (c_cl)!
+            # Left Turn occupies [r_cl .. r_cl+3], cols [tL[&#x27;c_trk&#x27;] .. tL[&#x27;c_trk&#x27;]+3]:
+            #   South port at (3,0)=tL[&#x27;c_trk&#x27;], (3,2)=tL[&#x27;c_trk&#x27;]+2; East exits at tL[&#x27;c_trk&#x27;]+3.
+            #   Horizontal span from tL[&#x27;c_trk&#x27;]+4 to c_cl:
+            h_start_L = tL[&#x27;c_trk&#x27;] + 4
+            dist_L = c_cl - h_start_L
+            extra_inv_L = (dist_L % 2 == 1)
+            # Turn maps South(left active = tL[&#x27;val_left&#x27;]) -&gt; East(top active = e_val_L)
+            # After route_horiz (which flips once if extra_inv_L), we need final value at Clause West to be `litL`!
+            e_val_L = litL ^ int(extra_inv_L)
+            use_pos_L = (tL[&#x27;val_left&#x27;] == e_val_L)
+            turn_L_mat = CELL_TURN_SE_POS if use_pos_L else CELL_TURN_SE_NEG
+            place_solved(f&quot;{cname}_tL&quot;, &#x27;TURN&#x27;, turn_L_mat, r_cl, tL[&#x27;c_trk&#x27;],
+                         [(3,0,4) if tL[&#x27;val_left&#x27;] else (3,2,4),
+                          (0,3,2) if e_val_L else (2,3,2)], True)
+            route_vert(f&quot;{cname}_L&quot;, r_cl + 4, tL[&#x27;r_exit&#x27;], tL[&#x27;c_trk&#x27;], tL[&#x27;val_left&#x27;])
+            v_end = route_horiz(f&quot;{cname}_Lh&quot;, r_cl, h_start_L, c_cl, e_val_L, extra_inv_L)
+            assert v_end == litL
+
+            # 3) Right leg: vertical riser up to Right Turn at (r_cl, tR[&#x27;c_trk&#x27;]-1), then horizontal from Clause East (c_cl+5)!
+            # Right Turn occupies [r_cl .. r_cl+3], cols [tR[&#x27;c_trk&#x27;]-1 .. tR[&#x27;c_trk&#x27;]+2]:
+            #   South port at (3,1)=tR[&#x27;c_trk&#x27;], (3,3)=tR[&#x27;c_trk&#x27;]+2; West exits at tR[&#x27;c_trk&#x27;]-1.
+            h_end_R = tR[&#x27;c_trk&#x27;] - 1
+            dist_R = h_end_R - (c_cl + 5)
+            extra_inv_R = (dist_R % 2 == 1)
+            # Going left-to-right from Clause East (litR) to Turn West (w_val_R):
+            w_val_R = route_horiz(f&quot;{cname}_Rh&quot;, r_cl, c_cl + 5, h_end_R, litR, extra_inv_R)
+            use_pos_R = (tR[&#x27;val_left&#x27;] == w_val_R)
+            turn_R_mat = CELL_TURN_SW_POS if use_pos_R else CELL_TURN_SW_NEG
+            place_solved(f&quot;{cname}_tR&quot;, &#x27;TURN&#x27;, turn_R_mat, r_cl, tR[&#x27;c_trk&#x27;] - 1,
+                         [(3,1,4) if tR[&#x27;val_left&#x27;] else (3,3,4),
+                          (0,0,8) if w_val_R else (2,0,8)], True)
+            route_vert(f&quot;{cname}_R&quot;, r_cl + 4, tR[&#x27;r_exit&#x27;], tR[&#x27;c_trk&#x27;], tR[&#x27;val_left&#x27;])
+
+        else:  # BELOW spine
+            r_cl = r_bus + 7 + lv * 8  # Clause_U (4x5) occupies [r_cl .. r_cl+3], W/E ports at rows (r_cl+1, r_cl+3) [NOTE: row+3 is T, row+1 is F!]
+            # 1) Middle vertical wire: from tM[&#x27;r_exit&#x27;] down to r_cl
+            route_vert(f&quot;{cname}_M&quot;, tM[&#x27;r_exit&#x27;], r_cl, tM[&#x27;c_trk&#x27;], tM[&#x27;val_left&#x27;])
+            want_left_true = (tM[&#x27;val_left&#x27;] == litM)
+            cl_mat = CELL_CLAUSE_U if want_left_true else CELL_CLAUSE_U_H
+            # In CLAUSE_U, W/E TRUE port is at row 3 (bottom) and FALSE port is at row 1 (top)!
+            place_solved(cname, &#x27;CLAUSE&#x27;, cl_mat, r_cl, c_cl,
+                         [(3,0,8) if litL else (1,0,8),
+                          (3,4,2) if litR else (1,4,2),
+                          (0,1,1) if tM[&#x27;val_left&#x27;] else (0,3,1)], single_tree=False)
+
+            # 2) Left leg: vertical riser down to Left Turn at (r_cl, tL[&#x27;c_trk&#x27;]), horizontal along rows [r_cl+1 .. r_cl+3]!
+            # CELL_TURN_NE_POS: N(0,0)=T/(0,2)=F &lt;-&gt; E(1,3)=T/(3,3)=F!
+            # CELL_TURN_NE_NEG: N(0,0)=T/(0,2)=F &lt;-&gt; E(3,3)=T/(1,3)=F!
+            # On rows [r_cl+1 .. r_cl+3], top row is r_cl+1 (which is FALSE for CLAUSE_U!) and bottom row is r_cl+3 (TRUE for CLAUSE_U!).
+            # So the top-active bit entering CLAUSE_U West is `top_L = 1 - litL`!
+            h_start_L = tL[&#x27;c_trk&#x27;] + 4
+            dist_L = c_cl - h_start_L
+            extra_inv_L = (dist_L % 2 == 1)
+            e_top_L = (1 - litL) ^ int(extra_inv_L)
+            use_pos_L = (tL[&#x27;val_left&#x27;] == e_top_L)
+            turn_L_mat = CELL_TURN_NE_POS if use_pos_L else CELL_TURN_NE_NEG
+            place_solved(f&quot;{cname}_tL&quot;, &#x27;TURN&#x27;, turn_L_mat, r_cl, tL[&#x27;c_trk&#x27;],
+                         [(0,0,1) if tL[&#x27;val_left&#x27;] else (0,2,1),
+                          (1,3,2) if e_top_L else (3,3,2)], True)
+            route_vert(f&quot;{cname}_L&quot;, tL[&#x27;r_exit&#x27;], r_cl, tL[&#x27;c_trk&#x27;], tL[&#x27;val_left&#x27;])
+            v_end = route_horiz(f&quot;{cname}_Lh&quot;, r_cl + 1, h_start_L, c_cl, e_top_L, extra_inv_L)
+            assert v_end == (1 - litL)
+
+            # 3) Right leg: horizontal from Clause East (rows r_cl+1..r_cl+3, top-active = 1 - litR) to Right Turn at (r_cl, tR[&#x27;c_trk&#x27;]-1)!
+            # CELL_TURN_NW_POS: N(0,1)=T/(0,3)=F &lt;-&gt; W(1,0)=T/(3,0)=F!
+            # CELL_TURN_NW_NEG: N(0,1)=T/(0,3)=F &lt;-&gt; W(3,0)=T/(1,0)=F!
+            h_end_R = tR[&#x27;c_trk&#x27;] - 1
+            dist_R = h_end_R - (c_cl + 5)
+            extra_inv_R = (dist_R % 2 == 1)
+            w_top_R = route_horiz(f&quot;{cname}_Rh&quot;, r_cl + 1, c_cl + 5, h_end_R, 1 - litR, extra_inv_R)
+            use_pos_R = (tR[&#x27;val_left&#x27;] == w_top_R)
+            turn_R_mat = CELL_TURN_NW_POS if use_pos_R else CELL_TURN_NW_NEG
+            place_solved(f&quot;{cname}_tR&quot;, &#x27;TURN&#x27;, turn_R_mat, r_cl, tR[&#x27;c_trk&#x27;] - 1,
+                         [(0,1,1) if tR[&#x27;val_left&#x27;] else (0,3,1),
+                          (1,0,8) if w_top_R else (3,0,8)], True)
+            route_vert(f&quot;{cname}_R&quot;, tR[&#x27;r_exit&#x27;], r_cl, tR[&#x27;c_trk&#x27;], tR[&#x27;val_left&#x27;])
+
+    # =========================================================================
+    # 4. POWER TREE SYNTHESIS (MULTI-FACE DEGREE &lt;= 3 BACKBONE SPANNING TREE)
+    #    Handles enclosed planar faces automatically via 1-tile L-&gt;T power tap
+    #    on an adjacent WIRE_H / WIRE_V cell (preserves exact T-&gt;T / F-&gt;F!).
+    # =========================================================================
+    bb_cells = [(r, c) for r in range(H_GRID) for c in range(W_GRID) if owner[r][c] is None]
+    bb_set = set(bb_cells)
+    for (r_bb, c_bb), _ in power_edges:
+        assert (r_bb, c_bb) in bb_set, f&quot;Power feeder {(r_bb, c_bb)} not in backbone!&quot;
+
+    # Partition bb_cells into connected components (outer region + any enclosed planar faces!)
+    comp_id = {}
+    comps = []
+    for cell in bb_cells:
+        if cell in comp_id:
+            continue
+        cid_k = len(comps)
+        comp = []
+        q = collections.deque([cell])
+        comp_id[cell] = cid_k
+        while q:
+            r, c = q.popleft()
+            comp.append((r, c))
+            for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
+                nr, nc = r + dr, c + dc
+                if (nr, nc) in bb_set and (nr, nc) not in comp_id:
+                    comp_id[(nr, nc)] = cid_k
+                    q.append((nr, nc))
+        comps.append(comp)
+
+    srv = (r_bus + 1, 0)
+    assert srv in bb_set
+    outer_cid = comp_id[srv]
+
+    bb_init_mask = {cell: 0 for cell in bb_cells}
+    bb_init_deg = {cell: 0 for cell in bb_cells}
+    for (r_bb, c_bb), (r_g, c_g) in power_edges:
+        dr, dc = r_g - r_bb, c_g - c_bb
+        b = 1 if dr == -1 else (4 if dr == 1 else (2 if dc == 1 else 8))
+        bb_init_mask[(r_bb, c_bb)] |= b
+        bb_init_deg[(r_bb, c_bb)] += 1
+
+    # Index all WIRE_H (3x2) and WIRE_V (2x3) cells for clean 1-tile L-&gt;T enclosed-face power bridges!
+    wire_corner_taps = []  # (r_wire, c_wire, bit_out, r_bb, c_bb, bit_in)
+    for (bname, bkind, r0, c0, h, w) in boxes:
+        if bkind != &#x27;WIRE&#x27;:
+            continue
+        if (h, w) == (3, 2):  # WIRE_H: (r0,c0) can tap N; (r0+2,c0) can tap S
+            for (wr, wc, bout, dr, dc, bin_b) in [
+                (r0, c0, 1, -1, 0, 4), (r0, c0+1, 1, -1, 0, 4),
+                (r0+2, c0, 4, 1, 0, 1), (r0+2, c0+1, 4, 1, 0, 1),
+            ]:
+                nr, nc = wr + dr, wc + dc
+                if (nr, nc) in bb_set and grid_shape[wr][wc] == &#x27;L&#x27;:
+                    wire_corner_taps.append((wr, wc, bout, nr, nc, bin_b))
+        elif (h, w) == (2, 3):  # WIRE_V: (r0,c0) can tap W; (r0,c0+2) can tap E
+            for (wr, wc, bout, dr, dc, bin_b) in [
+                (r0, c0, 8, 0, -1, 2), (r0+1, c0, 8, 0, -1, 2),
+                (r0, c0+2, 2, 0, 1, 8), (r0+1, c0+2, 2, 0, 1, 8),
+            ]:
+                nr, nc = wr + dr, wc + dc
+                if (nr, nc) in bb_set and grid_shape[wr][wc] == &#x27;L&#x27;:
+                    wire_corner_taps.append((wr, wc, bout, nr, nc, bin_b))
+
+    # For every enclosed component (cid_k != outer_cid), pick 1 clean wire tap to feed it power!
+    # Wait: ensure we pick a wire belonging to an ALREADY-POWERED variable (or do BFS over components/vars!).
+    # Even simpler: check in one pass that the chosen tap connects this enclosed component to a tile that
+    # reaches the Server (we verify global spanning-tree connectivity right after!).
+    comp_roots = {outer_cid: srv}
+    used_wire_cells = set()
+    for cid_k, comp in enumerate(comps):
+        if cid_k == outer_cid:
+            continue
+        comp_set = set(comp)
+        chosen = None
+        # Prefer tapping a wire cell bordering this enclosed component (and not already tapped)
+        for cand in wire_corner_taps:
+            wr, wc, bout, nr, nc, bin_b = cand
+            if (nr, nc) in comp_set and (wr, wc) not in used_wire_cells and bb_init_deg[(nr, nc)] &lt; 2:
+                chosen = cand
+                break
+        assert chosen is not None, f&quot;Could not find wire power tap for enclosed face #{cid_k} ({len(comp)} cells)!&quot;
+        wr, wc, bout, nr, nc, bin_b = chosen
+        used_wire_cells.add((wr, wc))
+        # Upgrade that single corner L -&gt; T on the wire cell!
+        sol_mask[wr][wc] |= bout
+        grid_shape[wr][wc] = MASK_TO_SHAPE[sol_mask[wr][wc]]
+        assert grid_shape[wr][wc] == &#x27;T&#x27;
+        # Feed into enclosed component root (nr, nc)
+        bb_init_mask[(nr, nc)] |= bin_b
+        bb_init_deg[(nr, nc)] += 1
+        comp_roots[cid_k] = (nr, nc)
+
+    # Synthesize a degree&lt;=3 spanning tree independently inside EACH backbone component!
+    bb_masks = {}
+    for cid_k, comp in enumerate(comps):
+        comp_set = set(comp)
+        root = comp_roots[cid_k]
+        found_c = None
+        for s_try in range(seed, seed + 200):
+            rng = random.Random(s_try * 1009 + cid_k)
+            masks = {cell: bb_init_mask[cell] for cell in comp}
+            degs = {cell: bb_init_deg[cell] for cell in comp}
+            visited = {root}
+            stack = [(root, None)]
+            while stack:
+                u, last_dir = stack[-1]
+                r, c = u
+                if degs[u] &gt;= 3:
+                    stack.pop(); continue
+                nbrs = []
+                for dr, dc, bu, bv in [(-1,0,1,4),(1,0,4,1),(0,1,2,8),(0,-1,8,2)]:
+                    v = (r + dr, c + dc)
+                    if v in comp_set and v not in visited and degs[v] &lt; 3:
+                        nbrs.append((v, (dr, dc), bu, bv))
+                if not nbrs:
+                    stack.pop(); continue
+                rng.shuffle(nbrs)
+                nbrs.sort(key=lambda x: 0 if x[1] == last_dir else 1)
+                v, ddir, bu, bv = nbrs[0]
+                masks[u] |= bu; masks[v] |= bv
+                degs[u] += 1; degs[v] += 1
+                visited.add(v)
+                stack.append((v, ddir))
+            if len(visited) == len(comp) and all(1 &lt;= degs[u] &lt;= 3 for u in comp):
+                found_c = masks
+                break
+        assert found_c is not None, f&quot;Could not build degree&lt;=3 tree for backbone component #{cid_k}!&quot;
+        bb_masks.update(found_c)
+
+    for (r, c), m in bb_masks.items():
+        sol_mask[r][c] = m
+        grid_shape[r][c] = MASK_TO_SHAPE[m]
+
+    # =========================================================================
+    # 5. FULL SPANNING-TREE INTEGRITY VERIFICATION
+    # =========================================================================
+    N = H_GRID * W_GRID
+    adj = [[] for _ in range(N)]
+    edges = 0
+    for r in range(H_GRID):
+        for c in range(W_GRID):
+            m = sol_mask[r][c]
+            assert m in MASK_TO_SHAPE, f&quot;Invalid mask {m} at {(r,c)}&quot;
+            if r == 0: assert not (m &amp; 1)
+            if r == H_GRID - 1: assert not (m &amp; 4)
+            if c == 0: assert not (m &amp; 8)
+            if c == W_GRID - 1: assert not (m &amp; 2)
+            u = r * W_GRID + c
+            if c + 1 &lt; W_GRID:
+                assert bool(m &amp; 2) == bool(sol_mask[r][c + 1] &amp; 8), f&quot;H mismatch {(r,c)}&quot;
+                if m &amp; 2: adj[u].append(u + 1); adj[u + 1].append(u); edges += 1
+            if r + 1 &lt; H_GRID:
+                assert bool(m &amp; 4) == bool(sol_mask[r + 1][c] &amp; 1), f&quot;V mismatch {(r,c)}&quot;
+                if m &amp; 4: adj[u].append(u + W_GRID); adj[u + W_GRID].append(u); edges += 1
+
+    v_all = {srv[0] * W_GRID + srv[1]}
+    q = collections.deque([srv[0] * W_GRID + srv[1]])
+    while q:
+        u = q.popleft()
+        for v in adj[u]:
+            if v not in v_all: v_all.add(v); q.append(v)
+    assert len(v_all) == N and edges == N - 1, f&quot;Spanning tree failed: {len(v_all)}/{N}, edges={edges}&quot;
+
+    return {
+        &#x27;R&#x27;: H_GRID, &#x27;C&#x27;: W_GRID, &#x27;server&#x27;: list(srv),
+        &#x27;shapes&#x27;: grid_shape, &#x27;sol_mask&#x27;: sol_mask, &#x27;kind_map&#x27;: kind_map,
+        &#x27;boxes&#x27;: boxes, &#x27;var_order&#x27;: var_order, &#x27;clauses&#x27;: clauses,
+        &#x27;ordered&#x27;: ordered, &#x27;side&#x27;: side, &#x27;layer&#x27;: layer,
+        &#x27;var_c0&#x27;: var_c0, &#x27;r_bus&#x27;: r_bus, &#x27;ref_assign&#x27;: ref_assign,
+    }
+
+
+def render_png(res, out_png, formula_str):
+    from PIL import Image, ImageDraw, ImageFont
+    R, C = res[&#x27;R&#x27;], res[&#x27;C&#x27;]
+    sol_mask, shapes, kind_map = res[&#x27;sol_mask&#x27;], res[&#x27;shapes&#x27;], res[&#x27;kind_map&#x27;]
+    srv_r, srv_c = res[&#x27;server&#x27;]
+
+    T = max(14, min(26, 1300 // max(R, C)))
+    PAD_X, PAD_TOP, PAD_BOT = 36, 62, 58
+    W_IMG, H_IMG = C * T + 2 * PAD_X, R * T + PAD_TOP + PAD_BOT
+
+    img = Image.new(&#x27;RGB&#x27;, (W_IMG, H_IMG), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    try:
+        f_title = ImageFont.truetype(r&quot;C:\Windows\Fonts\segoeuib.ttf&quot;, 20)
+        f_sub   = ImageFont.truetype(r&quot;C:\Windows\Fonts\consola.ttf&quot;, 13)
+        f_lbl   = ImageFont.truetype(r&quot;C:\Windows\Fonts\consolab.ttf&quot;, max(10, T // 2))
+    except Exception:
+        f_title = f_sub = f_lbl = ImageFont.load_default()
+
+    draw.text((W_IMG // 2, 14), f&quot;Compiled Planar 1-in-3 SAT -&gt; Netwalk ({R}x{C} = {R*C:,} tiles, zero 4-way crosses)&quot;,
+              fill=(15, 23, 42), font=f_title, anchor=&quot;mt&quot;)
+    sub_txt = formula_str if len(formula_str) &lt;= 110 else formula_str[:107] + &quot;...&quot;
+    draw.text((W_IMG // 2, 40), sub_txt, fill=(71, 85, 105), font=f_sub, anchor=&quot;mt&quot;)
+
+    BG = {
+        &#x27;BB&#x27;:     (236, 240, 245),
+        &#x27;VAR&#x27;:    (219, 234, 254),
+        &#x27;SPLIT&#x27;:  (199, 210, 254),
+        &#x27;WIRE&#x27;:   (204, 251, 241),
+        &#x27;TURN&#x27;:   (254, 243, 199),
+        &#x27;CLAUSE&#x27;: (209, 250, 229),
+    }
+    for r in range(R):
+        for c in range(C):
+            x0, y0 = PAD_X + c * T, PAD_TOP + r * T
+            draw.rectangle([x0, y0, x0 + T, y0 + T], fill=BG[kind_map[r][c]], outline=(198, 208, 220), width=1)
+
+    half = T // 2
+    for layer_i in (0, 1):
+        col = (15, 23, 42) if layer_i == 0 else (0, 235, 245)
+        w_px = max(4, T // 4) if layer_i == 0 else max(2, T // 8)
+        hub = w_px // 2
+        for r in range(R):
+            for c in range(C):
+                m = sol_mask[r][c]
+                cx, cy = PAD_X + c * T + half, PAD_TOP + r * T + half
+                if m &amp; 1: draw.line([(cx, cy), (cx, cy - half)], fill=col, width=w_px)
+                if m &amp; 2: draw.line([(cx, cy), (cx + half, cy)], fill=col, width=w_px)
+                if m &amp; 4: draw.line([(cx, cy), (cx, cy + half)], fill=col, width=w_px)
+                if m &amp; 8: draw.line([(cx, cy), (cx - half, cy)], fill=col, width=w_px)
+                draw.rectangle([cx - hub, cy - hub, cx + hub, cy + hub], fill=col)
+
+    pr = max(3, T // 5)
+    for r in range(R):
+        for c in range(C):
+            if shapes[r][c] == &#x27;P&#x27;:
+                cx, cy = PAD_X + c * T + half, PAD_TOP + r * T + half
+                draw.rectangle([cx - pr, cy - pr, cx + pr, cy + pr], fill=(0, 240, 250), outline=(15, 23, 42), width=1)
+
+    BDR = {
+        &#x27;VAR&#x27;: (37, 99, 235), &#x27;SPLIT&#x27;: (79, 70, 229), &#x27;WIRE&#x27;: (13, 148, 136),
+        &#x27;TURN&#x27;: (217, 119, 6), &#x27;CLAUSE&#x27;: (5, 150, 105),
+    }
+    for (name, kind, r0, c0, h, w) in res[&#x27;boxes&#x27;]:
+        x0, y0 = PAD_X + c0 * T, PAD_TOP + r0 * T
+        x1, y1 = x0 + w * T, y0 + h * T
+        draw.rectangle([x0 + 1, y0 + 1, x1 - 1, y1 - 1], outline=BDR[kind], width=2)
+        if kind in (&#x27;CLAUSE&#x27;, &#x27;VAR&#x27;):
+            bx, by = (x0 + x1) // 2, (y0 + y1) // 2
+            bcol = (6, 95, 70) if kind == &#x27;CLAUSE&#x27; else (30, 64, 175)
+            pad_w = max(12, len(name) * 5 + 6)
+            draw.rectangle([bx - pad_w, by - 8, bx + pad_w, by + 8], fill=bcol, outline=(255, 255, 255), width=1)
+            draw.text((bx, by), name, fill=(255, 255, 255), font=f_lbl, anchor=&quot;mm&quot;)
+
+    sx, sy = PAD_X + srv_c * T + half, PAD_TOP + srv_r * T + half
+    sr = max(7, T // 2 - 2)
+    draw.rectangle([sx - sr, sy - sr, sx + sr, sy + sr], fill=(15, 23, 42), outline=(0, 255, 255), width=2)
+    draw.text((sx, sy), &quot;S&quot;, fill=(0, 255, 255), font=f_lbl, anchor=&quot;mm&quot;)
+    draw.rectangle([PAD_X, PAD_TOP, PAD_X + C * T, PAD_TOP + R * T], outline=(15, 23, 42), width=3)
+
+    ly = PAD_TOP + R * T + 18
+    lx = PAD_X
+    for fc, oc, lb in [
+        (BG[&#x27;BB&#x27;], (100,116,139), &quot;Server Backbone&quot;),
+        (BG[&#x27;VAR&#x27;], BDR[&#x27;VAR&#x27;], &quot;Variable&quot;),
+        (BG[&#x27;SPLIT&#x27;], BDR[&#x27;SPLIT&#x27;], &quot;T-Splitter&quot;),
+        (BG[&#x27;WIRE&#x27;], BDR[&#x27;WIRE&#x27;], &quot;Wire / Inv&quot;),
+        (BG[&#x27;TURN&#x27;], BDR[&#x27;TURN&#x27;], &quot;90° Turn&quot;),
+        (BG[&#x27;CLAUSE&#x27;], BDR[&#x27;CLAUSE&#x27;], &quot;1-in-3 Clause&quot;),
+    ]:
+        draw.rectangle([lx, ly, lx + 16, ly + 16], fill=fc, outline=oc, width=2)
+        draw.text((lx + 22, ly + 8), lb, fill=(30, 41, 59), font=f_sub, anchor=&quot;lm&quot;)
+        lx += len(lb) * 8 + 44
+
+    img.save(out_png)
+
+
+def to_mobaxterm_game_id(res, scramble=True, seed=0):
+    &quot;&quot;&quot;Export compiled board in Simon Tatham / MobaXterm Net format: WxH:&lt;hex&gt; (R=1,U=2,L=4,D=8).&quot;&quot;&quot;
+    R, C = res[&#x27;R&#x27;], res[&#x27;C&#x27;]
+    sol = res[&#x27;sol_mask&#x27;]
+    rng = random.Random(seed)
+    out = []
+    for r in range(R):
+        for c in range(C):
+            m = sol[r][c]
+            # Convert NESW (N=1,E=2,S=4,W=8) -&gt; RULD (R=1,U=2,L=4,D=8)
+            rm = (1 if (m &amp; 2) else 0) | (2 if (m &amp; 1) else 0) | (4 if (m &amp; 8) else 0) | (8 if (m &amp; 4) else 0)
+            if scramble:
+                for _ in range(rng.randint(1, 3)):
+                    rm = ((rm &gt;&gt; 1) | ((rm &amp; 1) &lt;&lt; 3)) &amp; 0xF
+            out.append(f&quot;{rm:x}&quot;)
+    return f&quot;{C}x{R}:&quot; + &quot;&quot;.join(out)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=&quot;Compile any rectilinear Planar 1-in-3 SAT formula into a Netwalk puzzle.&quot;)
+    ap.add_argument(&quot;formula&quot;, nargs=&quot;?&quot;,
+                    default=&quot;1in3(x1, x2, x3) &amp; 1in3(~x2, ~x3, x4) &amp; 1in3(x1, x3, ~x5) &amp; 1in3(x3, ~x4, x5)&quot;,
+                    help=&#x27;Formula string, e.g. &quot;1in3(x1,x2,x3) &amp; 1in3(~x2,~x3,x4)&quot;&#x27;)
+    ap.add_argument(&quot;--png&quot;, default=None, help=&quot;Output PNG visualization path&quot;)
+    ap.add_argument(&quot;--out&quot;, default=None, help=&quot;Output board .txt path (R C sr sc + NESW masks)&quot;)
+    ap.add_argument(&quot;--game-id&quot;, action=&quot;store_true&quot;, help=&quot;Print playable MobaXterm / Simon Tatham Net Game ID&quot;)
+    ap.add_argument(&quot;--seed&quot;, type=int, default=0, help=&quot;RNG seed for Backbone tree &amp; scramble&quot;)
+    args = ap.parse_args()
+
+    var_order, clauses = parse_formula(args.formula)
+    sols = solve_1in3_sat(var_order, clauses)
+    print(f&quot;Parsed {len(clauses)} 1-in-3 clauses over {len(var_order)} variables: {var_order}&quot;)
+    for i, cl in enumerate(clauses):
+        txt = &quot;, &quot;.join((&quot;~&quot; if neg else &quot;&quot;) + v for v, neg in cl)
+        print(f&quot;  C{i+1}: 1-in-3({txt})&quot;)
+    if not sols:
+        print(&quot;ERROR: Input formula is UNSATISFIABLE (no valid Netwalk spanning tree exists!).&quot;)
+        sys.exit(1)
+    print(f&quot;Found {len(sols)} satisfying assignment(s); using: {sols[0]}&quot;)
+
+    res = compile_formula_to_netwalk(var_order, clauses, sols[0], seed=args.seed)
+    R, C = res[&#x27;R&#x27;], res[&#x27;C&#x27;]
+    print(f&quot;\n*** COMPILED &amp; 100% VERIFIED NETWALK BOARD: {R}x{C} ({R*C:,} tiles, ZERO 4-way crosses!) ***&quot;)
+    for idx, (cid, s_cl, _) in enumerate(res[&#x27;ordered&#x27;]):
+        side_str = &quot;ABOVE&quot; if res[&#x27;side&#x27;][idx] == 0 else &quot;BELOW&quot;
+        print(f&quot;  Routed C{cid+1} -&gt; {side_str} spine, layer {res[&#x27;layer&#x27;][idx]}&quot;)
+
+    if args.game_id:
+        print(&quot;\nMobaXterm / Simon Tatham Net Game ID (scrambled):&quot;)
+        print(to_mobaxterm_game_id(res, scramble=True, seed=args.seed + 42))
+
+    if args.out:
+        with open(args.out, &#x27;w&#x27;, encoding=&#x27;utf-8&#x27;) as f:
+            f.write(f&quot;{R} {C} {res[&#x27;server&#x27;][0]} {res[&#x27;server&#x27;][1]}\n&quot;)
+            for r in range(R):
+                f.write(&#x27; &#x27;.join(str(res[&#x27;sol_mask&#x27;][r][c]) for c in range(C)) + &#x27;\n&#x27;)
+        print(f&quot;Wrote board matrix to: {args.out}&quot;)
+
+    if args.png:
+        render_png(res, args.png, args.formula)
+        print(f&quot;Wrote board image to:  {args.png}&quot;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre>
+      </div>
+      <footer class="post-footer">
+        <nav class="paginav">
+          <a class="prev" href="../#unique-generation">
+            <span class="title">&larr; Back</span>
+            <span>Analyzing Netwalk (Part 2)</span>
+          </a>
+        </nav>
+      </footer>
+    </article>
+  </main>
+  <footer class="footer">
+    <span>&copy; 2026 <a href="../../../">Tech101</a></span>
+  </footer>
+  <script>
+    (function() {
+      var btn = document.getElementById('copy-source-btn');
+      var codeEl = document.getElementById('compiler-source');
+      if (!btn || !codeEl) return;
+      btn.addEventListener('click', function() {
+        navigator.clipboard.writeText(codeEl.textContent).then(function() {
+          var orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(function() { btn.textContent = orig; }, 1500);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
